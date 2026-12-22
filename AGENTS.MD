@@ -1,0 +1,4 @@
+- refer .agents folder for skils 
+- refer designmd for design 
+- always do the first two steps before executing code
+- use LTS techstack , popular js framework for animation and visuals 
