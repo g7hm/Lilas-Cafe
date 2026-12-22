@@ -1,0 +1,41 @@
+:root {
+  /* Lilas palette — lavender, cream, lilac, deep plum */
+  --cream: #fbf5ee;
+  --ivory: #fffbf6;
+  --lilac-mist: #ebe2f5;
+  --lavender: #c8b3e3;
+  --lavender-soft: #d9cbee;
+  --wisteria: #9c82c4;
+  --violet: #7a57a3;
+  --plum: #35243d;
+  --plum-soft: #5d4a66;
+  --plum-deep: #241729;
+  --orchid: #f0c4d8;
+  --rose: #d98cae;
+  --petal: #f7e3ec;
+  --rose-ink: #b33f6c;
+  --sage: #4e9a6a;
+
+  --line: rgba(53, 36, 61, 0.14);
+  --line-soft: rgba(53, 36, 61, 0.09);
+  --line-light: rgba(251, 245, 238, 0.18);
+
+  --font-display: 'Instrument Serif', 'Iowan Old Style', 'Times New Roman', serif;
+  --font-sans: 'Manrope Variable', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --container: 1380px;
+  --gutter: clamp(20px, 4.6vw, 60px);
+  --section-y: clamp(84px, 9.5vw, 148px);
+  --nav-h: clamp(70px, 6vw, 88px);
+
+  --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --radius-pill: 999px;
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+
+  --shadow-soft: 0 18px 50px rgba(53, 36, 61, 0.12);
+  --shadow-lift: 0 28px 70px rgba(53, 36, 61, 0.22);
+}
