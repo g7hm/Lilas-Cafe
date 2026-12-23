@@ -73,6 +73,13 @@ type Drifter = {
   z: number;
   /** drawn on the page layer this frame, past the hero's edges */
   out: boolean;
+  /** shied away from the pointer: a screen offset and a whirl, each on a soft spring home */
+  ox: number;
+  oy: number;
+  ovx: number;
+  ovy: number;
+  whirl: number;
+  whirlV: number;
 };
 
 type FloaterOptions = {
@@ -454,6 +461,12 @@ export function createPastryScene(
       crossing: 0.34 + breezeRnd() * 0.4,
       z: -9 + breezeRnd() * 6.5,
       out: false,
+      ox: 0,
+      oy: 0,
+      ovx: 0,
+      ovy: 0,
+      whirl: 0,
+      whirlV: 0,
     });
   });
 
@@ -775,6 +788,45 @@ export function createPastryScene(
   const petalMiddle = new THREE.Vector3();
   const { smoothstep, lerp, euclideanModulo } = THREE.MathUtils;
 
+  /* A petal on the breeze shies from a reaching pointer: pushed a little way off, spun, and
+     eased back onto its own path. Fine pointers only, so a tap never chases it. */
+  const cursor = { x: 0, y: 0, active: false };
+  const finePointer = window.matchMedia('(pointer: fine)');
+  const onCursor = (e: PointerEvent) => {
+    cursor.x = e.clientX;
+    cursor.y = e.clientY;
+    cursor.active = finePointer.matches && e.pointerType === 'mouse';
+  };
+  const onCursorGone = () => {
+    cursor.active = false;
+  };
+  window.addEventListener('pointermove', onCursor, { passive: true });
+  document.addEventListener('pointerleave', onCursorGone);
+  const SHY_REACH = 150; // px
+  const SHY_PUSH = 2400; // px/s² at a touch
+  const SHY_HOME = 7; // spring back
+  const shy = (d: Drifter, x: number, y: number, dt: number) => {
+    if (cursor.active) {
+      const dx = x + d.ox - cursor.x;
+      const dy = y + d.oy - cursor.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < SHY_REACH) {
+        const f = (1 - dist / SHY_REACH) ** 2;
+        const n = Math.max(dist, 1);
+        d.ovx += (dx / n) * f * SHY_PUSH * dt;
+        d.ovy += (dy / n) * f * SHY_PUSH * dt;
+        // it whirls the way it is shoved
+        d.whirlV += Math.sign(dx || 1) * f * 26 * dt;
+      }
+    }
+    d.ovx += (-SHY_HOME * SHY_HOME * d.ox - 1.6 * SHY_HOME * d.ovx) * dt * 0.25;
+    d.ovy += (-SHY_HOME * SHY_HOME * d.oy - 1.6 * SHY_HOME * d.ovy) * dt * 0.25;
+    d.ox += d.ovx * dt;
+    d.oy += d.ovy * dt;
+    d.whirlV += (-9 * d.whirl - 3 * d.whirlV) * dt;
+    d.whirl += d.whirlV * dt;
+  };
+
   const driftPetals = (t: number, dt: number) => {
     const hostTop = host.getBoundingClientRect().top;
     // once the hero has gone the camera stops following it, or petals would be seen edge-on
@@ -816,13 +868,17 @@ export function createPastryScene(
       const airDepth = camera.position.z - lerp(1.9, away, smoothstep(d.s, 0.65, 1.4));
 
       const depth = lerp(restDepth, airDepth, smoothstep(w, 0, 0.6));
-      const x = lerp(restX, airX * pageW, w);
-      const y = lerp(restY, airY * pageH, w);
+      let x = lerp(restX, airX * pageW, w);
+      let y = lerp(restY, airY * pageH, w);
+      shy(d, x, y, dt);
+      x += d.ox * w;
+      y += d.oy * w;
 
       // leaning into each swing, rolling over slowly
       rotation.x += w * (0.75 * Math.sin(u * 0.67 + phase) + 0.3 * Math.sin(u * 1.43 + phase * 1.9));
       rotation.y += w * (0.7 * Math.sin(u * 0.37 + phase * 0.7) + d.s * 0.55 * d.side);
-      rotation.z += w * 0.55 * Math.cos(swing);
+      rotation.z += w * (0.55 * Math.cos(swing) + d.whirl);
+      rotation.x += w * 0.5 * d.whirl;
 
       stage.worldToLocal(pointAtDepth(x, y + viewY, depth, driftAt));
       // in the air it turns about its middle, not its claw
@@ -1046,6 +1102,8 @@ export function createPastryScene(
       poolTexture.dispose();
       glyphGeometries.forEach((g) => g.dispose());
       dof.dispose();
+      window.removeEventListener('pointermove', onCursor);
+      document.removeEventListener('pointerleave', onCursorGone);
       flourNormal?.dispose();
       modelGeometries.forEach((g) => g.dispose());
       wordMat.dispose();
