@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 
+/** Lets the browser draw a frame, so long work never holds the page still. */
+export const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
+
 /**
  * Tiling surface detail for each kind of food, painted once on the GPU: nothing to download, and
  * it works from file://, where image textures are refused. Each texel holds the relief's slope
@@ -59,12 +62,38 @@ const RELIEF = {
 };
 
 export type FoodMap = keyof typeof RELIEF;
-export type FoodMaps = Record<FoodMap, THREE.Texture> & { dispose: () => void };
+export type FoodMaps = Record<FoodMap, THREE.Texture> & {
+  /** Paints the maps; until it resolves they are blank. */
+  paint: () => Promise<void>;
+  dispose: () => void;
+};
 
 export function createFoodMaps(renderer: THREE.WebGLRenderer, size: number): FoodMaps {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
-  const scene = new THREE.Scene().add(quad);
+  const plane = new THREE.PlaneGeometry(2, 2);
+  const vertexShader = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }';
+  const flat = { vertexShader, depthTest: false, depthWrite: false, blending: THREE.NoBlending };
+  let disposed = false;
+  // The relief is drawn once as heights and its slope read off neighbouring texels: working the relief
+  // out four times over in one shader took the graphics driver over ten seconds to compile.
+  const heights = new THREE.WebGLRenderTarget(size, size, {
+    // some phones cannot draw into full floats
+    type: renderer.extensions.has('EXT_color_buffer_float') ? THREE.FloatType : THREE.HalfFloatType,
+    depthBuffer: false,
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+  });
+  const slope = new THREE.ShaderMaterial({
+    ...flat,
+    uniforms: { heights: { value: heights.texture } },
+    fragmentShader: `uniform sampler2D heights;
+vec2 at( ivec2 d ) { return texelFetch( heights, ( ivec2( gl_FragCoord.xy ) + d + ${size} ) % ${size}, 0 ).xy; }
+void main() {
+	vec2 slope = vec2( at( ivec2( 1, 0 ) ).x - at( ivec2( -1, 0 ) ).x, at( ivec2( 0, 1 ) ).x - at( ivec2( 0, -1 ) ).x ) * ${(size / 2).toFixed(1)};
+	slope = clamp( slope, -3.0, 3.0 );
+	gl_FragColor = vec4( slope, at( ivec2( 0 ) ).y, dot( slope, slope ) );
+}`,
+  });
   const targets = (Object.keys(RELIEF) as FoodMap[]).map((name, i) => {
     const target = new THREE.WebGLRenderTarget(size, size, {
       type: THREE.HalfFloatType,
@@ -75,34 +104,49 @@ export function createFoodMaps(renderer: THREE.WebGLRenderer, size: number): Foo
       wrapT: THREE.RepeatWrapping,
       anisotropy: 4,
     });
-    const paint = new THREE.ShaderMaterial({
+    const relief = new THREE.ShaderMaterial({
+      ...flat,
       defines: { SEED: (0.13 * (i + 1)).toFixed(3) },
-      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
       fragmentShader: `varying vec2 vUv;
 ${NOISE}
 vec2 relief( vec2 uv ) {${RELIEF[name]}
 }
-void main() {
-	const float e = 1.0 / ${size.toFixed(1)};
-	vec2 here = relief( vUv );
-	vec2 slope = vec2( relief( vUv + vec2( e, 0.0 ) ).x - relief( vUv - vec2( e, 0.0 ) ).x, relief( vUv + vec2( 0.0, e ) ).x - relief( vUv - vec2( 0.0, e ) ).x ) / ( 2.0 * e );
-	slope = clamp( slope, -3.0, 3.0 );
-	gl_FragColor = vec4( slope, here.y, dot( slope, slope ) );
-}`,
-      depthTest: false,
-      depthWrite: false,
-      blending: THREE.NoBlending,
+void main() { gl_FragColor = vec4( relief( vUv ), 0.0, 1.0 ); }`,
     });
-    quad.material = paint;
-    renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
-    paint.dispose();
-    return [name, target] as const;
+    return { name, target, relief };
   });
-  renderer.setRenderTarget(null);
-  quad.geometry.dispose();
+  const release = () => {
+    heights.dispose();
+    slope.dispose();
+    targets.forEach(({ relief }) => relief.dispose());
+    plane.dispose();
+  };
+  const paint = async () => {
+    const quads = [slope, ...targets.map((t) => t.relief)].map((material) => new THREE.Mesh(plane, material));
+    const [slopeQuad, ...reliefQuads] = quads;
+    // a program is made for what it draws into, so the target is set while they are compiled
+    renderer.setRenderTarget(heights);
+    const compiled = renderer.compileAsync(new THREE.Scene().add(...quads), camera);
+    renderer.setRenderTarget(null);
+    await compiled;
+    for (const [i, { target }] of targets.entries()) {
+      if (disposed) return;
+      renderer.setRenderTarget(heights);
+      renderer.render(reliefQuads[i], camera);
+      renderer.setRenderTarget(target);
+      renderer.render(slopeQuad, camera);
+      renderer.setRenderTarget(null);
+      await breathe();
+    }
+    release();
+  };
   return {
-    ...(Object.fromEntries(targets.map(([name, target]) => [name, target.texture])) as Record<FoodMap, THREE.Texture>),
-    dispose: () => targets.forEach(([, target]) => target.dispose()),
+    ...(Object.fromEntries(targets.map(({ name, target }) => [name, target.texture])) as Record<FoodMap, THREE.Texture>),
+    paint,
+    dispose: () => {
+      disposed = true;
+      release();
+      targets.forEach(({ target }) => target.dispose());
+    },
   };
 }

@@ -72,7 +72,7 @@ export function Story() {
           <p className="eyebrow" data-reveal>
             Our story <FlowerMark />
           </p>
-          <h2 className="display" id="story-title" data-reveal>
+          <h2 className="display" id="story-title" data-title>
             More than a café.
             <br />
             It’s a whole <em>mood.</em>
@@ -152,7 +152,7 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
             <p className="eyebrow" data-reveal>
               Signature specials <FlowerMark />
             </p>
-            <h2 className="display specials__title" id="specials-title" data-reveal>
+            <h2 className="display specials__title" id="specials-title" data-title>
               The <em>Lilac Hour.</em>
             </h2>
           </div>
@@ -202,28 +202,28 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
                 sizes="(max-width: 880px) 62vw, 360px"
                 width="960"
                 height="1200"
-                alt="A tall glass of violet iced tea topped with edible flowers on weathered garden wood"
+                alt="A floral teacup and a pink macaron on a lace plate beneath branches of lilac"
                 loading="lazy"
                 decoding="async"
                 data-reveal="image"
               />
-              <figcaption>Garden-side pour</figcaption>
+              <figcaption>Tea at two o’clock</figcaption>
             </figure>
 
             <figure className="specials__sweet" data-parallax="10">
               <img
-                src={img('https://i.pinimg.com/736x/08/a6/f3/08a6f3db34a07dde0c921924c0fd683a.jpg', 736)}
-                srcSet={imgSrcSet('https://i.pinimg.com/736x/08/a6/f3/08a6f3db34a07dde0c921924c0fd683a.jpg', [736])}
+                src={img('specials-sweet', 800)}
+                srcSet={imgSrcSet('specials-sweet', [520, 800])}
                 sizes="(max-width: 880px) 44vw, 260px"
                 width="800"
                 height="800"
-                alt="A lavender celebration cake decorated with macarons and edible flowers"
+                alt="A small cupcake piped with swirls of lavender cream, among dried lavender"
                 loading="lazy"
                 decoding="async"
               />
             </figure>
 
-            <div className="specials__badge" aria-hidden="true">
+            <div className="specials__badge" aria-hidden="true" data-reveal="scale">
               <span className="specials__badge-top">Served</span>
               <span className="specials__badge-time">2–5</span>
               <span className="specials__badge-bottom">o’clock</span>
@@ -260,20 +260,24 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
 export function Philosophy() {
   return (
     <section className="philosophy section" id="philosophy" aria-labelledby="philosophy-title">
-      <FlowerMark className="philosophy__bloom philosophy__bloom--one" petals={6} aria-hidden="true" data-parallax="8" />
-      <FlowerMark className="philosophy__bloom philosophy__bloom--two" aria-hidden="true" data-parallax="-6" />
+      <span className="philosophy__bloom philosophy__bloom--one" aria-hidden="true" data-parallax="8">
+        <FlowerMark petals={6} />
+      </span>
+      <span className="philosophy__bloom philosophy__bloom--two" aria-hidden="true" data-parallax="-6">
+        <FlowerMark />
+      </span>
       <div className="container philosophy__inner">
         <p className="eyebrow" data-reveal>
           Our philosophy <FlowerMark />
         </p>
-        <h2 className="philosophy__statement" id="philosophy-title" aria-label="Good coffee. Great company. Beautiful little moments.">
-          <span className="philosophy__line" data-reveal>
+        <h2 className="philosophy__statement" id="philosophy-title" data-title aria-label="Good coffee. Great company. Beautiful little moments.">
+          <span className="philosophy__line" data-title-line>
             Good coffee.
           </span>
-          <span className="philosophy__line philosophy__line--indent" data-reveal>
+          <span className="philosophy__line philosophy__line--indent" data-title-line>
             Great company.
           </span>
-          <span className="philosophy__line" data-reveal>
+          <span className="philosophy__line" data-title-line>
             Beautiful <em>little moments.</em>
           </span>
         </h2>
@@ -315,7 +319,7 @@ export function Visit() {
           <p className="eyebrow" data-reveal>
             Visit us <FlowerMark />
           </p>
-          <h2 className="display" id="visit-title" data-reveal>
+          <h2 className="display" id="visit-title" data-title>
             Come say <em>hello.</em>
           </h2>
           <p className="visit__lead" data-reveal>
@@ -575,10 +579,10 @@ export function Footer({ onReserve }: { onReserve: () => void }) {
       <div className="container">
         <div className="footer__top">
           <div className="footer__cta">
-            <p className="eyebrow eyebrow--light">
+            <p className="eyebrow eyebrow--light" data-reveal>
               Until next time <FlowerMark />
             </p>
-            <h2 className="footer__statement" data-reveal>
+            <h2 className="footer__statement" data-title>
               Come for the coffee.
               <br />
               Stay for the <em>little things.</em>

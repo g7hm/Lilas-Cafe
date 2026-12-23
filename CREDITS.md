@@ -12,13 +12,13 @@ Images were resized, cropped and converted to WebP for the web.
 | Hero | Café interior with pink blossom and rattan lamps | Pexels photo [33300999](https://www.pexels.com/photo/33300999/) |
 | Our story — main | Café banquette and bread shelves | Pexels photo [38349083](https://www.pexels.com/photo/38349083/) |
 | Our story — inset | Cappuccino in lilac blossom | Pexels photo [4376210](https://www.pexels.com/photo/4376210/) |
-| Menu — Coffee | Lilac cappuccino among blossom | Pexels photo [4376212](https://www.pexels.com/photo/4376212/) |
-| Menu — Matcha | Bowl of matcha | Pexels photo [5168515](https://www.pexels.com/photo/5168515/) |
-| Menu — Signature Drinks | Lilac latte with heart latte art | Pexels photo [35240181](https://www.pexels.com/photo/35240181/) |
-| Menu — Desserts | Pastel macarons on pink | Burst — `yellow-purple-and-cream-macarons` |
-| Menu — Fresh Bakes | Croissant on blush pink | Pexels photo [1775051](https://www.pexels.com/photo/1775051/) |
-| The Lilac Hour — drink | Violet iced tea with edible flowers | Pexels photo [4448078](https://www.pexels.com/photo/4448078/) |
-| The Lilac Hour — sweet | Pink layered cake with violets | Pexels photo [5098756](https://www.pexels.com/photo/5098756/) |
+| Menu — Coffee | Coffee on a pink tray among lilac | Pexels photo [4376214](https://www.pexels.com/photo/4376214/) |
+| Menu — Matcha | Matcha poured over iced milk | Pexels photo [32972520](https://www.pexels.com/photo/32972520/) |
+| Menu — Signature Drinks | Violet fizz with blueberries | Pexels photo [8679184](https://www.pexels.com/photo/8679184/) |
+| Menu — Desserts | Rose macarons with a lilac blossom | Pexels photo [8213607](https://www.pexels.com/photo/8213607/) |
+| Menu — Fresh Bakes | Croissants and strawberries on a tray | Pexels photo [8105123](https://www.pexels.com/photo/8105123/) |
+| The Lilac Hour — tea | Tea and macarons beneath lilac | Pexels photo [37394652](https://www.pexels.com/photo/37394652/) |
+| The Lilac Hour — sweet | Cupcake piped with lavender cream | Pexels photo [30803651](https://www.pexels.com/photo/30803651/) |
 | Our space — 1 | Arched windows and hanging palms | Pexels photo [5490921](https://www.pexels.com/photo/5490921/) |
 | Our space — 2 | Blush panelling and sage staircase | Pexels photo [36289435](https://www.pexels.com/photo/36289435/) |
 | Our space — 3 | Iced latte on a pink café chair | Pexels photo [16534784](https://www.pexels.com/photo/16534784/) |

@@ -16,11 +16,11 @@ export function Journal() {
             <p className="eyebrow" data-reveal>
               The Journal <FlowerMark />
             </p>
-            <h2 className="display journal__title" id="journal-title" data-reveal>
-              <span className="journal__line" data-parallax-x="-38">
+            <h2 className="display journal__title" id="journal-title" data-title>
+              <span className="journal__line" data-parallax-x="-38" data-title-line>
                 Notes from the
               </span>
-              <span className="journal__line journal__line--indent" data-parallax-x="46">
+              <span className="journal__line journal__line--indent" data-parallax-x="46" data-title-line>
                 <em>neighbourhood.</em>
               </span>
             </h2>

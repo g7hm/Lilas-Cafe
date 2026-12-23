@@ -828,6 +828,13 @@
   pointer-events: none;
 }
 
+.philosophy__bloom svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: spin 48s linear infinite;
+}
+
 .philosophy__bloom--one {
   top: 12%;
   right: 7%;

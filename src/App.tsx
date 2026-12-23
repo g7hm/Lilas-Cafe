@@ -25,7 +25,8 @@ export default function App() {
     loaderStartedAt.current = performance.now();
     let mounted = true;
     const onLoad = () => setDocumentReady(true);
-    const failsafe = window.setTimeout(() => setFailsafeReady(true), 5000);
+    // a very slow connection gets the page without its 3D pieces, which join when they arrive
+    const failsafe = window.setTimeout(() => setFailsafeReady(true), 12000);
 
     if (document.readyState === 'complete') setDocumentReady(true);
     else window.addEventListener('load', onLoad, { once: true });

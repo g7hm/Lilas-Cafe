@@ -6,14 +6,14 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import wordmarkGlyphs from './wordmark-glyphs.json';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { addFoodSurface, createPastryKit } from './materials';
-import { createFoodMaps } from './food-maps';
+import { breathe, createFoodMaps } from './food-maps';
 import { ballsFrom, place, separate, solid, type Solid } from './clearance';
 import { buildPetal } from './builders';
 import { mulberry32 } from './shapes';
 
 export type PastryScene = {
-  /** Settles once every model has loaded (or failed), so the entrance never plays with pieces missing. */
-  ready: Promise<void>;
+  /** Settles once everything has loaded (or failed) and the first frame is drawn; false if it could not be. */
+  ready: Promise<boolean>;
   /** Plays the centrepiece entrance. Returns the timeline so the hero can offset it. */
   intro: () => gsap.core.Timeline;
   setScroll: (progress: number) => void;
@@ -176,6 +176,8 @@ export function createPastryScene(
   canvas: HTMLCanvasElement,
   host: HTMLElement,
   reducedMotion: boolean,
+  /** how much of the scene is in, 0 to 1 */
+  onProgress: (done: number) => void = () => {},
 ): PastryScene {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -197,14 +199,14 @@ export function createPastryScene(
   const food = createFoodMaps(renderer, narrow ? 512 : 1024);
   const kit = createPastryKit(food);
   const scene = new THREE.Scene();
-  // The generated softbox studio lights the first frame; a photographed studio (CC0, Poly Haven
-  // studio_small_08) replaces it once loaded, for real reflections in the glaze and the shells.
-  const envTexture = createStudioEnvironment(renderer);
-  scene.environment = envTexture;
-  scene.environmentIntensity = 0.92;
+  // A photographed studio (CC0, Poly Haven studio_small_08) lights the scene, for real reflections
+  // in the glaze and the shells; a generated softbox studio stands in where it cannot be loaded.
+  let envTexture: THREE.Texture | null = null;
   let hdrTexture: THREE.Texture | null = null;
   let disposed = false;
-  new HDRLoader()
+  /** Nothing is drawn until every shader is compiled: a draw before that would freeze the page on them. */
+  let primed = false;
+  const lit = new HDRLoader()
     .loadAsync(new URL('hdr/studio_small_08_1k.hdr', document.baseURI).href)
     .then((hdr) => {
       if (disposed) {
@@ -217,10 +219,13 @@ export function createPastryScene(
       // the studio's softboxes do most of the lighting, as in a food shoot
       scene.environmentIntensity = 0.5;
       scene.environmentRotation.set(0, -0.9, 0);
-      if (!running) renderFrameStatic();
     })
     .catch(() => {
-      // file:// builds cannot fetch: the generated studio stays
+      // file:// builds cannot fetch
+      if (disposed) return;
+      envTexture = createStudioEnvironment(renderer);
+      scene.environment = envTexture;
+      scene.environmentIntensity = 0.92;
     });
 
   /* ---------------- the pâtisserie: real 3D models ----------------
@@ -335,7 +340,6 @@ export function createPastryScene(
           piece.position.copy(sphere.center).multiplyScalar(-0.5 / sphere.radius);
         }
         group.add(piece);
-        if (!running) renderFrameStatic();
       }),
     );
     return group;
@@ -524,7 +528,7 @@ export function createPastryScene(
       u: 0,
       phase,
       release: 0.02 + breezeRnd() * 0.28,
-      inertia: 1.7 + breezeRnd() * 1.5,
+      inertia: 0.77 + breezeRnd() * 0.68,
       side,
       // spread down the fall, so only two or three are in view at once
       y: 0.1 + ((i * 3) % 7) * 0.29,
@@ -622,16 +626,17 @@ export function createPastryScene(
   const addSolid = (object: THREE.Object3D, cell: number, give: number) => {
     return solid(ballsFrom(pointsOf(object, cell), cell), give);
   };
-  Promise.allSettled(loading).then(() => {
-    if (disposed) return;
-    cakeSolid = addSolid(cakeModel, 0.045, 0);
+  const buildSolids = async () => {
     const petal = new Set(drifters.map((d) => d.floater));
     for (const f of floaters) {
+      await breathe();
+      if (disposed) return;
       const held = f === gapFloater || f === counterBerry;
       solidOf.set(f, addSolid(f.outer.children[0], petal.has(f) ? 0.09 : 0.1, petal.has(f) ? 1 : held ? 0 : 0.12));
     }
-    if (!running) renderFrameStatic();
-  });
+    await breathe();
+    if (!disposed) cakeSolid = addSolid(cakeModel, 0.045, 0);
+  };
   const toStage = new THREE.Matrix4();
   const keepClear = (dt: number, passes?: number) => {
     if (!cakeSolid) return;
@@ -926,6 +931,7 @@ export function createPastryScene(
   };
 
   const renderFrameStatic = () => {
+    if (!primed) return;
     placeStemPetal();
     for (const f of floaters) f.outer.position.set(f.baseX, f.baseY, f.baseZ);
     placeWord();
@@ -948,7 +954,7 @@ export function createPastryScene(
      blends out as a petal lets go and back in on return, so the hero is unchanged at the top. The way
      home has its own pace, however fast the page went: still tumbling, a petal winds in round its
      place and settles, as it would out of a real breeze. */
-  const SETTLE = 3.4; // seconds from the open air to rest
+  const SETTLE = 3.4; // seconds between rest and the open air, either way
   let breeze = 0;
   const { smoothstep, lerp, euclideanModulo, clamp } = THREE.MathUtils;
 
@@ -1046,9 +1052,9 @@ export function createPastryScene(
     for (const d of drifters) {
       d.v += (d.inertia * d.inertia * (breeze - d.s) - 2 * d.inertia * d.v) * dt;
       d.s += d.v * dt;
-      d.u += (gust + Math.min(Math.abs(d.v), 2) * 0.8) * dt;
+      d.u += (gust + Math.min(Math.abs(d.v), 2) * 0.2) * dt;
       const goal = clamp((d.s - d.release) / 0.55, 0, 1);
-      d.loose = Math.max(goal, d.loose - dt / SETTLE);
+      d.loose = clamp(goal, d.loose - dt / SETTLE, d.loose + dt / SETTLE);
       const w = smoothstep(d.loose, 0, 1);
       const settling = 4 * w * (1 - w);
       d.u += settling * 0.9 * dt;
@@ -1145,6 +1151,7 @@ export function createPastryScene(
 
   const renderFrame = () => {
     timer.update();
+    if (!primed) return;
     const t = timer.getElapsed();
 
     // the pointer parallax eases in as the entrance settles, so nothing jumps when it takes over
@@ -1269,9 +1276,13 @@ export function createPastryScene(
   window.visualViewport?.addEventListener('resize', onPinch);
 
   const attachWord = (element: HTMLElement) => {
+    // measured at rest: on a page opened part-way down, the scroll has already moved and scaled it
+    const moved = element.style.transform;
+    element.style.transform = 'none';
     const hostBox = host.getBoundingClientRect();
     const box = element.getBoundingClientRect();
     const text = element.firstChild;
+    element.style.transform = moved;
     // the word must lie on the canvas, or part of it would vanish
     if (!(text instanceof Text) || box.left < hostBox.left - 1 || box.right > hostBox.right + 1 || box.bottom > hostBox.bottom + 1) return false;
     const chars = [...text.data];
@@ -1286,6 +1297,7 @@ export function createPastryScene(
     word = { el: element, text, letters, ascent: 0, boxEm: 1, range: document.createRange() };
     letters.forEach((m) => letterSolids.push(solid(ballsFrom(pointsOf(m, 0.07), 0.07), 0)));
     drawWord();
+    element.style.transform = 'none';
     // a character box's height at scale 1, in em, so GSAP's scale can be read off the box
     word.range.setStart(text, 0);
     word.range.setEnd(text, 1);
@@ -1304,13 +1316,39 @@ export function createPastryScene(
       const fit = solveGap(chars[li], chars[li + 1], (leftOf(li + 1) - leftOf(li)) / fontPx);
       if (fit) gaps.push({ ...c, index: li, ...fit });
     }
+    element.style.transform = moved;
     placeWord();
     if (!running) renderFrameStatic();
     return true;
   };
 
+  /** Loads, compiles and measures everything in small pieces, then draws the first frame. */
+  const prime = async () => {
+    // StrictMode throws its first scene away at once: spend nothing on that one
+    await Promise.resolve();
+    if (disposed) return false;
+    const parts: Promise<unknown>[] = [food.paint(), lit, document.fonts.ready, ...sources.values()];
+    const steps = parts.length + 2;
+    let done = 0;
+    const step = () => {
+      if (!disposed) onProgress(++done / steps);
+    };
+    parts.forEach((part) => part.then(step, step));
+    await Promise.allSettled([...parts, ...loading]);
+    if (disposed) return false;
+    wordMat.transparent = true; // the word fades in, so that is the variant to have ready
+    await renderer.compileAsync(scene, camera);
+    step();
+    await buildSolids();
+    if (disposed) return false;
+    primed = true;
+    renderFrameStatic();
+    step();
+    return true;
+  };
+
   return {
-    ready: Promise.allSettled(loading).then(() => undefined),
+    ready: prime().catch(() => false),
     intro,
     attachWord,
     setScroll: (p) => {
@@ -1342,7 +1380,7 @@ export function createPastryScene(
       food.dispose();
       kit.geometries.crumb.dispose();
       disposed = true;
-      envTexture.dispose();
+      envTexture?.dispose();
       hdrTexture?.dispose();
       poolTexture.dispose();
       glyphGeometries.forEach((g) => g.dispose());

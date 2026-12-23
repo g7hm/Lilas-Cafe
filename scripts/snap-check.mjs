@@ -63,6 +63,11 @@ for (const vp of viewports) {
   console.log('  stops', stops.join(' '));
   expect(stops.at(-1) >= maxY - 2, 'single flicks reach the page end');
 
+  // A title's words are split only while they rise, and joined again once shown.
+  await page.waitForTimeout(2200);
+  const unshown = await page.evaluate(() => [...document.querySelectorAll('[data-title]')].filter((t) => t.querySelector('.title-word')).map((t) => t.textContent));
+  expect(unshown.length === 0, `every section title has risen into view (${unshown.join(' / ') || 'none left'})`);
+
   const steps = stops.slice(1).map((y, i) => y - stops[i]);
   expect(
     // 115%: the hero's step also passes the marquee strip, which is not a stop.

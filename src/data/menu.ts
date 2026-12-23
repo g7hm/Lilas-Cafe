@@ -27,7 +27,7 @@ export const MENU_CATEGORIES: MenuCategory[] = [
     blurb:
       'Beans from a small roastery in East London, rested for seven days and dialled in fresh every morning.',
     image: 'menu-coffee',
-    imageAlt: 'A cappuccino with a lilac petal, photographed from above among fresh lilac blossom',
+    imageAlt: 'A cup of milky coffee on a blush-pink tray, half hidden by fresh lilac blossom',
     imageWidths: [560, 880],
     note: 'Oat, almond or coconut milk +50p · Extra shot +60p',
     items: [
@@ -67,7 +67,7 @@ export const MENU_CATEGORIES: MenuCategory[] = [
     blurb:
       'Ceremonial-grade matcha from Uji, sifted and whisked by hand for every cup, hot, iced or cloud-topped.',
     image: 'menu-matcha',
-    imageAlt: 'A bowl of whisked matcha on a dark table with fresh green leaves and a tea bag',
+    imageAlt: 'Bright green matcha poured from a glass jug into a tall glass of iced milk',
     imageWidths: [560, 880],
     note: 'Make any matcha a Violet Matcha with house lilac syrup +60p',
     items: [
@@ -107,9 +107,9 @@ export const MENU_CATEGORIES: MenuCategory[] = [
     title: 'A little lilac in every glass.',
     blurb:
       'Our own recipes, mixed behind the counter each morning with house infusions of lavender, violet and rose.',
-    image: 'https://i.pinimg.com/736x/78/7c/0a/787c0a3e551cd3175f6fdf69753d2ace.jpg',
-    imageAlt: 'A pale lavender latte with delicate foam art on a muted green saucer',
-    imageWidths: [736],
+    image: 'menu-signature',
+    imageAlt: 'A tall violet fizz full of blueberries, topped with a strawberry',
+    imageWidths: [560, 880],
     note: 'Every signature drink can be made iced, just ask when you order',
     items: [
       {
@@ -148,7 +148,7 @@ export const MENU_CATEGORIES: MenuCategory[] = [
     blurb:
       'Camille and the pastry team bake everything in our open kitchen before the shutters go up. When it is gone, it is gone.',
     image: 'menu-desserts',
-    imageAlt: 'Three pastel macarons in cream, lilac and butter yellow stacked against a pink background',
+    imageAlt: 'Four dusky-pink macarons around a pale lilac flower on an embossed white plate',
     imageWidths: [560, 880],
     note: 'Ask the counter about today’s gluten-free and vegan bakes',
     items: [
@@ -189,7 +189,7 @@ export const MENU_CATEGORIES: MenuCategory[] = [
     blurb:
       'Croissants laminated over three days, sourdough from our own starter, and whatever else has taken Théo’s fancy.',
     image: 'menu-bakes',
-    imageAlt: 'A golden croissant with three curls of butter, photographed from above on a blush-pink background',
+    imageAlt: 'Sugar-dusted croissants with strawberries and butter on an ornate gilded tray',
     imageWidths: [560, 880],
     note: 'Fresh batches leave the oven at 8am and 12:30pm daily',
     items: [

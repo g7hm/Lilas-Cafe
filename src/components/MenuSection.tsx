@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MENU_CATEGORIES } from '../data/menu';
+import { TITLE_FROM, TITLE_TO } from '../hooks/useSiteAnimations';
 import { img, imgSrcSet } from '../lib/images';
 import { prefersReducedMotion } from '../lib/scroll';
 import { ArrowUpRight, FlowerMark } from './Icons';
@@ -104,18 +105,14 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
       const bloom = headlineRef.current?.querySelector<HTMLElement>('.menu__bloom');
       if (!words.length) return;
 
-      gsap.set(words, { yPercent: 140, rotate: 3 });
+      gsap.set(words, { ...TITLE_FROM });
       gsap.set(swashes, { strokeDasharray: 1, strokeDashoffset: 1, autoAlpha: 0 });
       if (bloom) gsap.set(bloom, { autoAlpha: 0, scale: 0, rotate: -120 });
 
       const tl = gsap.timeline({
-        scrollTrigger: { trigger: headlineRef.current, start: 'top 82%', once: true },
+        scrollTrigger: { trigger: headlineRef.current?.closest('section'), start: 'top 60%', once: true },
       });
-      tl.to(
-        words,
-        { yPercent: 0, rotate: 0, duration: 1, stagger: 0.07, ease: 'power3.out' },
-        0,
-      )
+      tl.to(words, { ...TITLE_TO }, 0)
         .to(swashes, { autoAlpha: 1, duration: 0.2, stagger: 0.1 }, 0.55)
         .to(
           swashes,
@@ -211,7 +208,7 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
           </div>
         </div>
 
-        <div className="menu__tabs" role="tablist" aria-label="Menu categories">
+        <div className="menu__tabs" role="tablist" aria-label="Menu categories" data-reveal>
           {MENU_CATEGORIES.map((category, index) => {
             const selected = category.id === activeId;
             return (
@@ -258,13 +255,13 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
                 data-reveal="image"
               />
             </div>
-            <figcaption className="menu__caption">
+            <figcaption className="menu__caption" data-reveal>
               <span className="menu__count">
                 0{activeIndex + 1} <span>/ 0{MENU_CATEGORIES.length}</span>
               </span>
               <span>{active.kicker}</span>
             </figcaption>
-            <span className="menu__sticker" aria-hidden="true">
+            <span className="menu__sticker" aria-hidden="true" data-reveal="scale">
               <FlowerMark />
               <span>Made in-house</span>
             </span>
@@ -282,7 +279,6 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
                 <li className="menu__row" key={item.name}>
                   <div className="menu__row-head">
                     <h4 className="menu__name">{item.name}</h4>
-                    <span className="menu__leader" aria-hidden="true" />
                     <span className="menu__price">{item.price}</span>
                   </div>
                   <div className="menu__row-sub">
@@ -293,7 +289,7 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
               ))}
             </ul>
 
-            <div className="menu__foot">
+            <div className="menu__foot" data-reveal>
               <p className="menu__note">
                 <FlowerMark /> {active.note}
               </p>

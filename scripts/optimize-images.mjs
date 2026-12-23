@@ -11,6 +11,7 @@ await fs.mkdir(outDir, { recursive: true });
 /**
  * Each entry maps a raw file to one or more output widths. `fit` controls
  * cropping; images keep their native aspect unless width + height are supplied.
+ * `crop` frames the subject by hand first: left, top, width, height as shares of the photo.
  * `position` is passed to sharp for crops (attention = smart crop on the subject).
  */
 const jobs = [
@@ -20,14 +21,14 @@ const jobs = [
   { name: 'story-main', src: 'story-main.jpg', widths: [800, 1200, 1600], quality: 80 },
   { name: 'story-inset', src: 'story-inset.jpg', widths: [480, 800], aspect: [1, 1], quality: 80 },
   // Menu categories — 4:5 editorial portrait crops
-  { name: 'menu-coffee', src: 'menu-coffee.jpg', widths: [560, 880], aspect: [4, 5], position: 'attention', quality: 80 },
-  { name: 'menu-matcha', src: 'menu-matcha.jpg', widths: [560, 880], aspect: [4, 5], position: 'attention', quality: 80 },
-  { name: 'menu-signature', src: 'menu-signature.jpg', widths: [560, 880], aspect: [4, 5], position: 'attention', quality: 80 },
-  { name: 'menu-desserts', src: 'menu-desserts.jpg', widths: [560, 880], aspect: [4, 5], position: 'centre', quality: 80 },
-  { name: 'menu-bakes', src: 'menu-bakes.jpg', widths: [560, 880], aspect: [4, 5], position: 'centre', quality: 80 },
+  { name: 'menu-coffee', src: 'menu-coffee.jpg', widths: [560, 880], aspect: [4, 5], crop: [0.07, 0.28, 0.82, 0.683], quality: 80 },
+  { name: 'menu-matcha', src: 'menu-matcha.jpg', widths: [560, 880], aspect: [4, 5], crop: [0, 0.0833, 1, 0.8333], quality: 80 },
+  { name: 'menu-signature', src: 'menu-signature.jpg', widths: [560, 880], aspect: [4, 5], crop: [0, 0.1667, 1, 0.8333], quality: 80 },
+  { name: 'menu-desserts', src: 'menu-desserts.jpg', widths: [560, 880], aspect: [4, 5], crop: [0, 0.1, 0.85, 0.85], quality: 80 },
+  { name: 'menu-bakes', src: 'menu-bakes.jpg', widths: [560, 880], aspect: [4, 5], crop: [0, 0.0625, 1, 0.9375], quality: 80 },
   // Specials
-  { name: 'specials-drink', src: 'specials-drink.jpg', widths: [640, 960], aspect: [4, 5], position: 'attention', quality: 80 },
-  { name: 'specials-sweet', src: 'specials-sweet.jpg', widths: [520, 800], aspect: [1, 1], quality: 80 },
+  { name: 'specials-drink', src: 'specials-drink.jpg', widths: [640, 960], aspect: [4, 5], crop: [0.14, 0, 0.66, 1], quality: 80 },
+  { name: 'specials-sweet', src: 'specials-sweet.jpg', widths: [520, 800], aspect: [1, 1], crop: [0.03, 0.27, 0.9, 0.6], quality: 80 },
   // Gallery
   { name: 'gallery-1', src: 'gallery-1.jpg', widths: [960, 1600], aspect: [16, 10], position: 'attention', quality: 80 },
   { name: 'gallery-2', src: 'gallery-2.jpg', widths: [640, 1000], aspect: [4, 5], position: 'attention', quality: 80 },
@@ -40,8 +41,12 @@ const jobs = [
   { name: 'journal-3', src: 'journal-3.jpg', widths: [640, 1000], aspect: [4, 3], position: 'attention', quality: 80 },
 ];
 
+// optional names, e.g. `npm run optimize:images -- menu-coffee`
+const only = process.argv.slice(2);
+
 let total = 0;
 for (const job of jobs) {
+  if (only.length && !only.includes(job.name)) continue;
   const srcPath = path.join(rawDir, job.src);
   try {
     await fs.access(srcPath);
@@ -53,6 +58,15 @@ for (const job of jobs) {
   for (const w of job.widths) {
     const h = job.aspect ? Math.round((w * job.aspect[1]) / job.aspect[0]) : undefined;
     let pipeline = sharp(srcPath).rotate();
+    if (job.crop) {
+      const [left, top, width, height] = job.crop;
+      pipeline = pipeline.extract({
+        left: Math.round(left * meta.width),
+        top: Math.round(top * meta.height),
+        width: Math.round(width * meta.width),
+        height: Math.round(height * meta.height),
+      });
+    }
     if (job.aspect) {
       pipeline = pipeline.resize(w, h, {
         fit: 'cover',

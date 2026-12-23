@@ -1,9 +1,15 @@
 import { useLayoutEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
 import { prefersReducedMotion } from '../lib/scroll';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, SplitText);
+
+/** The one move every section title makes: words rise out of their masks, one after another.
+ *  Spread these into each tween: GSAP writes into the object it is given. */
+export const TITLE_FROM = { yPercent: 140, rotate: 4, transformOrigin: '0% 100%' };
+export const TITLE_TO = { yPercent: 0, rotate: 0, duration: 1.1, stagger: 0.09, ease: 'power3.out' };
 
 /** One section-wide motion pass for the page's existing editorial layouts. */
 export function useSiteAnimations() {
@@ -21,7 +27,8 @@ export function useSiteAnimations() {
       if (!screens || !scope) return { delay: 0, scope: null };
       const index = builds.get(scope) ?? 0;
       builds.set(scope, index + 1);
-      return { delay: Math.min(index * 0.07, 0.6), scope };
+      // the title leads; everything after it follows a beat behind
+      return { delay: Math.min(0.25 + index * 0.07, 0.8), scope };
     };
     const triggerFor = (element: HTMLElement, scope: Element | null, start: string) =>
       scope
@@ -29,6 +36,19 @@ export function useSiteAnimations() {
         : { trigger: element, start, once: true, invalidateOnRefresh: true };
 
     const ctx = gsap.context(() => {
+      // The menu's headline makes the same move by itself, with its swash drawn on after (MenuSection).
+      gsap.utils.toArray<HTMLElement>('[data-title]').forEach((title) => {
+        const scope = screens ? title.closest('main > section, footer') : null;
+        const lines = title.querySelectorAll<HTMLElement>('[data-title-line]');
+        const split = SplitText.create(lines.length ? lines : title, { type: 'words', mask: 'words', wordsClass: 'title-word' });
+        gsap.set(split.words, { ...TITLE_FROM });
+        gsap.to(split.words, {
+          ...TITLE_TO,
+          scrollTrigger: triggerFor(title, scope, 'top 86%'),
+          onComplete: () => split.revert(),
+        });
+      });
+
       gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((element) => {
         const kind = element.dataset.reveal || 'up';
         const { delay, scope } = buildStep(element);
@@ -51,7 +71,7 @@ export function useSiteAnimations() {
           return;
         }
 
-        const hidden: gsap.TweenVars = { y: 26, autoAlpha: 0 };
+        const hidden: gsap.TweenVars = { y: 16, autoAlpha: 0 };
         if (kind === 'left') {
           hidden.x = -28;
           hidden.y = 0;
@@ -82,7 +102,7 @@ export function useSiteAnimations() {
         if (!children.length) return;
 
         const { delay, scope } = buildStep(group);
-        gsap.set(children, { y: 22, autoAlpha: 0 });
+        gsap.set(children, { y: 16, autoAlpha: 0 });
         gsap.to(children, {
           y: 0,
           autoAlpha: 1,

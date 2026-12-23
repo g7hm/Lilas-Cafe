@@ -17,7 +17,7 @@ export function Space() {
             <p className="eyebrow eyebrow--light" data-reveal>
               Our space <FlowerMark />
             </p>
-            <h2 className="display display--light" id="space-title" data-reveal>
+            <h2 className="display display--light" id="space-title" data-title>
               A room that feels
               <br />
               like a <em>deep breath.</em>

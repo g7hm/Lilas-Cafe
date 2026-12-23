@@ -32,7 +32,8 @@ export function Hero({ onReserve, onReady }: HeroProps) {
 
     let scene: ReturnType<typeof createPastryScene>;
     try {
-      scene = createPastryScene(canvas, host, reduced);
+      const loader = document.getElementById('site-loader');
+      scene = createPastryScene(canvas, host, reduced, (done) => loader?.style.setProperty('--loaded', String(done)));
     } catch {
       canvas.remove();
       onReady();
@@ -44,8 +45,15 @@ export function Hero({ onReserve, onReady }: HeroProps) {
 
     // Set the wordmark inside the 3D scene once its face has loaded, so the canvas copy matches.
     const wordEl = hero.querySelector<HTMLElement>('[data-hero="word"]');
+    let wordSet = false;
     document.fonts.ready.then(() => {
-      if (alive && wordEl && scene.attachWord(wordEl)) hero.classList.add('hero--gl-word');
+      if (alive && wordEl) wordSet = scene.attachWord(wordEl);
+    });
+    // the loader lifts once the scene is drawn, so the entrance plays with every piece and no stutter
+    scene.ready.then((drawn) => {
+      if (!alive) return;
+      if (drawn && wordSet) hero.classList.add('hero--gl-word');
+      readyFrame = window.requestAnimationFrame(onReady);
     });
 
     const ctx = gsap.context(() => {
@@ -54,22 +62,26 @@ export function Hero({ onReserve, onReady }: HeroProps) {
 
       if (reduced) {
         scene.renderOnce();
-        onReady();
         return;
       }
 
       const cleanups: Array<() => void> = [];
 
-      // hold the 3D entrance until the loader starts lifting
-      sceneIntro.pause();
-      const playScene = () => sceneIntro.play();
-      if (document.getElementById('site-loader')) {
-        window.addEventListener('lilas:reveal', playScene, { once: true });
-        cleanups.push(() => window.removeEventListener('lilas:reveal', playScene));
-      } else playScene();
-
       /* ---------- editorial entrance timeline ---------- */
-      const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      const intro = gsap.timeline({ defaults: { ease: 'power3.out' }, paused: true });
+
+      // hold both entrances until the loader starts lifting
+      sceneIntro.pause();
+      const play = () => {
+        intro.play();
+        scene.ready.then(() => {
+          if (alive) sceneIntro.play();
+        });
+      };
+      if (document.getElementById('site-loader')) {
+        window.addEventListener('lilas:reveal', play, { once: true });
+        cleanups.push(() => window.removeEventListener('lilas:reveal', play));
+      } else play();
 
       intro
         .from('[data-hero="eyebrow"]', { y: 14, autoAlpha: 0, duration: 0.7 }, 0.04)
@@ -200,27 +212,35 @@ export function Hero({ onReserve, onReady }: HeroProps) {
           start: 'top top',
           end: 'bottom top',
           scrub: 0.55,
-          onUpdate: (self) => scene.setScroll(self.progress),
+          onUpdate: (self) => {
+            // leaving during the entrance finishes it, so the two never pull on the same pieces
+            if (self.progress > 0 && intro.progress() < 1) intro.progress(1);
+            scene.setScroll(self.progress);
+          },
         },
       });
 
-      exit
-        .to(
-          '[data-hero="word"], [data-hero="word-front"]',
-          { yPercent: -22, scale: 1.035, transformOrigin: '50% 100%' },
-          0,
-        )
-        .to('[data-hero="intro"]', { y: -64, autoAlpha: 0 }, 0)
-        .to('[data-hero="pour"]', { y: -46, autoAlpha: 0 }, 0)
-        .to('[data-hero="callout"]', { y: -18, autoAlpha: 0 }, 0)
-        .to('[data-hero="rail"]', { autoAlpha: 0 }, 0)
-        .to(
-          '[data-hero="arch"]',
-          { y: 46, scaleY: 1.07, transformOrigin: '50% 100%', autoAlpha: 0.5 },
-          0,
-        )
-        .to('[data-hero="arch-ring"]', { y: 46, autoAlpha: 0 }, 0)
-        .to('[data-hero="foot"]', { y: 18, autoAlpha: 0 }, 0);
+      // Every start is spelled out. Read off the page it would be the entrance's hidden state whenever
+      // the page opens part-way down, and coming back up would restore that.
+      const shown = { y: 0, autoAlpha: 1 };
+      const leave = (target: string, from: gsap.TweenVars, to: gsap.TweenVars) =>
+        exit.fromTo(target, from, { ...to, immediateRender: false }, 0);
+      leave(
+        '[data-hero="word"], [data-hero="word-front"]',
+        { yPercent: 0, scale: 1, autoAlpha: 1 },
+        { yPercent: -22, scale: 1.035, autoAlpha: 1, transformOrigin: '50% 100%' },
+      );
+      leave('[data-hero="intro"]', shown, { y: -64, autoAlpha: 0 });
+      leave('[data-hero="pour"]', shown, { y: -46, autoAlpha: 0 });
+      leave('[data-hero="callout"]', shown, { y: -18, autoAlpha: 0 });
+      leave('[data-hero="rail"]', { autoAlpha: 1 }, { autoAlpha: 0 });
+      leave(
+        '[data-hero="arch"]',
+        { ...shown, scaleY: 1 },
+        { y: 46, scaleY: 1.07, transformOrigin: '50% 100%', autoAlpha: 0.5 },
+      );
+      leave('[data-hero="arch-ring"]', { ...shown, scale: 1 }, { y: 46, scale: 1, autoAlpha: 0 });
+      leave('[data-hero="foot"]', shown, { y: 18, autoAlpha: 0 });
 
       /* ---------- the whole page's scroll stirs the rose petals ---------- */
       const stir = (self: ScrollTrigger) => scene.setBreeze(self.scroll() / window.innerHeight);
@@ -239,10 +259,6 @@ export function Hero({ onReserve, onReady }: HeroProps) {
       cleanups.push(() => io.disconnect());
 
       scene.start();
-      // the loader lifts once the 3D pieces are in, so the entrance plays with all of them
-      scene.ready.then(() => {
-        if (alive) readyFrame = window.requestAnimationFrame(onReady);
-      });
 
       return () => {
         cleanups.forEach((fn) => fn());
