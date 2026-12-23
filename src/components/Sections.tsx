@@ -741,7 +741,7 @@ export function Footer({ onReserve }: { onReserve: () => void }) {
         <div className="footer__bottom">
           <p>© {new Date().getFullYear()} Lilas Café &amp; Pâtisserie. Made with love in Notting Hill.</p>
           <p className="footer__credits">
-            Photography via Pexels &amp; Burst · <span>Life looks better in pastel.</span>
+             <span>Life looks better in pastel.</span>
           </p>
           <button type="button" className="footer__top-btn" onClick={scrollToTop}>
             Back to top <ArrowUp />
