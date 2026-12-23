@@ -302,21 +302,31 @@ export function createDollopGeometry({
 /*  Rose petal (cupped, gently curled, single-sided geometry)          */
 /* ------------------------------------------------------------------ */
 
-export function createPetalGeometry(nu = 9, nv = 14): THREE.BufferGeometry {
+export function createPetalGeometry(nu = 30, nv = 40): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
+  const colors: number[] = [];
 
   for (let iv = 0; iv <= nv; iv++) {
     const v = iv / nv;
-    const w = Math.pow(Math.sin(Math.PI * Math.min(1, v * 0.94 + 0.03)), 0.72) * 0.5;
+    // heart-shaped outline: narrow claw at the base, broad and slightly notched at the tip
+    const notch = 1 - 0.12 * Math.exp(-(((v - 1) / 0.06) ** 2));
+    const w = Math.pow(Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.05)), 0.62) * 0.52 * notch;
     for (let iu = 0; iu <= nu; iu++) {
       const u = (iu / nu) * 2 - 1;
+      const edge = Math.abs(u);
+      // the margin ripples, and the tip rolls back as a real petal does
+      const ripple = Math.sin(u * 9 + v * 4) * 0.018 * Math.pow(edge, 2) * v;
       const x = u * w * (0.72 + 0.28 * v);
-      const y = 0.22 * u * u * (0.4 + 0.6 * v) + 0.16 * v * v - 0.1 * v;
+      const y = 0.24 * u * u * (0.4 + 0.6 * v) + 0.16 * v * v - 0.1 * v - 0.12 * Math.pow(v, 6) + ripple;
       const z = v * 1.0;
       positions.push(x, y, z);
       uvs.push(iu / nu, v);
+      // deeper at the claw, lighter toward the thin margin, with fine veins fanning out
+      const vein = 0.96 + 0.04 * Math.cos(u * 26 * (0.4 + 0.6 * v));
+      const shade = (0.78 + 0.22 * Math.min(1, v * 1.6)) * (1 + 0.06 * edge * v) * vein;
+      colors.push(shade, shade, shade);
     }
   }
 
@@ -331,6 +341,7 @@ export function createPetalGeometry(nu = 9, nv = 14): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;

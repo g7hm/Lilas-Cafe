@@ -222,10 +222,9 @@ export function createPastryKit() {
     side: THREE.DoubleSide,
   });
   const petalMat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
     color: 0xf3b0c0,
     roughness: 0.5,
-    clearcoat: 0.17,
-    clearcoatRoughness: 0.6,
     sheen: 1,
     sheenRoughness: 0.5,
     sheenColor: new THREE.Color(0xffdbe4),
@@ -233,10 +232,9 @@ export function createPastryKit() {
     envMapIntensity: 0.8,
   });
   const petalDeep = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
     color: 0xea95ad,
     roughness: 0.48,
-    clearcoat: 0.2,
-    clearcoatRoughness: 0.55,
     sheen: 1,
     sheenRoughness: 0.5,
     sheenColor: new THREE.Color(0xffc9d8),
@@ -272,7 +270,7 @@ export function createPastryKit() {
     envMapIntensity: 0.6,
   });
   const pistachioKernel = new THREE.MeshPhysicalMaterial({
-    color: 0xa8c184,
+    color: 0x93b55c,
     roughness: 0.55,
     clearcoat: 0.2,
     sheen: 0.4,

@@ -112,19 +112,20 @@ export function buildChoux(kit: PastryKit): THREE.Group {
 /** A split pistachio in its shell (roughly 0.44 long). */
 export function buildPistachio(kit: PastryKit): THREE.Group {
   const g = new THREE.Group();
+  // the shell has cracked along its seam and gapes open over the green kernel
   add(g, kit.geometries.sphere, kit.materials.pistachioShell, {
-    pos: [0, 0, 0.04],
-    rot: [0.2, 0, 0.12],
-    scale: [0.205, 0.135, 0.085],
+    pos: [0, 0, 0.055],
+    rot: [0.42, 0, 0.12],
+    scale: [0.205, 0.135, 0.07],
   });
   add(g, kit.geometries.sphere, kit.materials.pistachioShell, {
-    pos: [0, 0, -0.04],
-    rot: [-0.2, 0, -0.1],
-    scale: [0.2, 0.132, 0.082],
+    pos: [0, 0, -0.055],
+    rot: [-0.42, 0, -0.1],
+    scale: [0.2, 0.132, 0.068],
   });
   add(g, kit.geometries.sphere, kit.materials.pistachioKernel, {
-    pos: [0, 0.006, 0],
-    scale: [0.162, 0.098, 0.105],
+    pos: [0, 0.03, 0],
+    scale: [0.165, 0.11, 0.1],
   });
   return g;
 }
@@ -133,7 +134,6 @@ export function buildPetal(kit: PastryKit, variant: 'blush' | 'deep' = 'blush'):
   return add(new THREE.Group(), kit.geometries.petal, variant === 'deep' ? kit.materials.petalDeep : kit.materials.petalMat, {}) as THREE.Mesh;
 }
 
-/** A small edible blossom (5 cupped petals around a gold centre), ~0.55 across. */
 export function buildBlossom(kit: PastryKit): THREE.Group {
   const g = new THREE.Group();
   for (let i = 0; i < 5; i++) {
