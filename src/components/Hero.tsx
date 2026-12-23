@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '../lib/scroll';
 import { useOpenStatus } from '../hooks/useOpenStatus';
 import { createPastryScene } from '../lib/pastry/scene';
@@ -228,7 +229,11 @@ export function Hero({ onReserve, onReady }: HeroProps) {
         .to('[data-hero="arch-ring"]', { y: 46, autoAlpha: 0 }, 0)
         .to('[data-hero="foot"]', { y: 18, autoAlpha: 0 }, 0);
 
-      /* ---------- pause WebGL while the hero is off-screen ---------- */
+      /* ---------- the whole page's scroll stirs the rose petals ---------- */
+      const stir = (self: ScrollTrigger) => scene.setBreeze(self.scroll() / window.innerHeight);
+      ScrollTrigger.create({ start: 0, end: 'max', onUpdate: stir, onRefresh: stir });
+
+      /* ---------- rest the hero's own render while it is off-screen ---------- */
       const io = new IntersectionObserver(
         (entries) => {
           const entry = entries[0];

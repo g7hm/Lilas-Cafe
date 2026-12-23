@@ -557,6 +557,16 @@
   height: 100%;
 }
 
+/* Rose petals that have drifted out of the hero: over the page, under the nav and dialogs. */
+.petal-drift {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 /* ---------- Footer strip ---------- */
 
 .hero__foot {
