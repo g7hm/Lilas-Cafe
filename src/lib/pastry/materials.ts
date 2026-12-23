@@ -220,7 +220,7 @@ export function createPastryKit() {
     roughnessMap: knife,
     metalness: 0,
     bumpMap: knife,
-    bumpScale: 3.2,
+    bumpScale: 5.5,
     ior: 1.45,
     specularIntensity: 0.7,
     sheen: 0.25,
@@ -251,11 +251,11 @@ export function createPastryKit() {
     envMapIntensity: 1.5,
   });
   const berry = new THREE.MeshPhysicalMaterial({
-    color: 0xda5574,
-    roughness: 0.3,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.28,
-    sheen: 0.5,
+    color: 0xd14f6c,
+    roughness: 0.34,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.3,
+    sheen: 0.35,
     sheenColor: new THREE.Color(0xffc3d0),
     envMapIntensity: 0.9,
   });
@@ -379,6 +379,8 @@ export function createPastryKit() {
   addScatter(creamRose, 0xffa9b8, 0.6);
   addScatter(glaze, 0xff8fa6, 0.55);
   addScatter(pistachioKernel, 0xb4d27a, 0.5);
+  // raspberry flesh is deeply translucent: light comes back out a rich red
+  addScatter(berry, 0xff3050, 0.8);
 
   return { geometries, materials, textures };
 }

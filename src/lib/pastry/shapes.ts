@@ -207,6 +207,18 @@ export function createShellGeometry(): THREE.LatheGeometry {
 export function createFootGeometry(ridges = 46, height = 0.155): THREE.BufferGeometry {
   const radial = ridges * 4;
   const rings = 14;
+  // batter bubbles burst at random: a wrapped value-noise table breaks the regular frill
+  const rnd = mulberry32(97);
+  const cells = ridges * 2;
+  const table = Array.from({ length: cells * 4 }, () => rnd());
+  const bubbles = (a: number, t: number) => {
+    const row = Math.min(3, Math.floor(t * 4));
+    const f = ((a / TAU) * cells + cells) % cells;
+    const k = Math.floor(f);
+    const w = f - k;
+    const s = w * w * (3 - 2 * w);
+    return table[row * cells + k] * (1 - s) + table[row * cells + ((k + 1) % cells)] * s;
+  };
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -223,7 +235,7 @@ export function createFootGeometry(ridges = 46, height = 0.155): THREE.BufferGeo
       const lump =
         Math.pow(0.5 + 0.5 * Math.sin(spacing), 0.8) * size * 0.75 +
         (0.5 + 0.5 * Math.sin(83 * a + 1.3 + t * 2.4)) * 0.25;
-      const ruffle = (lump - 0.45) * 0.055;
+      const ruffle = (lump - 0.45) * 0.045 + (bubbles(a, t) - 0.5) * 0.05;
       const radius = 0.95 + 0.05 * flare + ruffle * (0.25 + 0.75 * flare);
       const y = height * t + (lump - 0.45) * 0.014 * flare + Math.sin(3 * a + 0.4) * 0.004;
       positions.push(Math.cos(a) * radius, y, Math.sin(a) * radius);

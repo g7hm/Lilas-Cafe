@@ -68,13 +68,16 @@ export function buildRaspberry(kit: PastryKit, seed = 1): THREE.Group {
     const r = Math.sqrt(Math.max(0, 1 - y * y));
     const theta = i * 2.399963 + seed;
     const taper = 0.82 + 0.18 * (1 - (y + 1) / 2);
-    const s = 0.062 + rnd() * 0.012;
+    const s = 0.056 + rnd() * 0.02;
+    const push = 1 + (rnd() - 0.5) * 0.12;
     dummy.position.set(
-      Math.cos(theta) * r * 0.1 * taper,
-      y * 0.125,
-      Math.sin(theta) * r * 0.1 * taper,
+      Math.cos(theta) * r * 0.1 * taper * push,
+      y * 0.125 + (rnd() - 0.5) * 0.008,
+      Math.sin(theta) * r * 0.1 * taper * push,
     );
-    dummy.scale.setScalar(s);
+    // each drupelet a slightly swollen, uneven bead pointing outward, not a stamped sphere
+    dummy.lookAt(dummy.position.clone().multiplyScalar(2));
+    dummy.scale.set(s * (0.9 + rnd() * 0.15), s * (0.9 + rnd() * 0.15), s * (1.05 + rnd() * 0.2));
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
   }
