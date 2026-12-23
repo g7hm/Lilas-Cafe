@@ -60,7 +60,6 @@ type Drifter = {
   side: number;
   y: number;
   rise: number;
-  crossing: number;
   z: number;
   /** drawn on the page layer this frame, past the hero's edges */
   out: boolean;
@@ -427,7 +426,6 @@ export function createPastryScene(
       // spread down the fall, so only two or three are in view at once
       y: 0.1 + ((i * 3) % 7) * 0.29,
       rise: 0.32 + breezeRnd() * 0.12,
-      crossing: 0.34 + breezeRnd() * 0.4,
       z: -9 + breezeRnd() * 6.5,
       out: false,
       ox: 0,
@@ -445,7 +443,7 @@ export function createPastryScene(
     { name: 'berry-b', pos: [1.78, 0.5, 0.45], z: -0.4, s: 0.36, phase: 1.8 },
     // floats in the first L's counter (see the counter fits below)
     { name: 'berry-b', pos: [-1.98, 0.04, 0.35], z: 0.2, s: 0.3, phase: 2.7 },
-    { name: 'berry-c', pos: [1.5, -0.95, 1.1], z: 0.3, s: 0.3, phase: 4.8 },
+    { name: 'berry-c', pos: [1.5, -0.6, 1.1], z: 0.3, s: 0.3, phase: 4.8 },
   ];
   const BERRY_ASPECT = { 'berry-b': 186 / 178, 'berry-c': 148 / 141 };
   berries.forEach((b) => {
@@ -812,9 +810,9 @@ export function createPastryScene(
       const restX = ((driftAt.x + 1) / 2) * width;
       const restY = ((1 - driftAt.y) / 2) * height + hostTop;
 
-      // the open air: mostly down the page's margins, now and then carried across
-      const lane = 0.5 + d.side * 0.46 * Math.tanh(4 * Math.cos(Math.max(0, d.s - 0.6) * d.crossing));
-      const airX = lane + 0.045 * Math.sin(swing) + 0.025 * Math.sin(u * 0.53 + phase * 2.3);
+      // the open air: down the page's outer edges only, half out of frame, so no petal ever sits on copy
+      const lane = 0.5 + d.side * 0.515;
+      const airX = lane + 0.016 * Math.sin(swing) + 0.009 * Math.sin(u * 0.53 + phase * 2.3);
       // falling more slowly than the page passes; it re-enters from below, out of sight. A petal
       // hangs a little higher at each end of its swing
       const fall = euclideanModulo(d.y - d.rise * d.s + 0.3, 2.2) - 0.3;

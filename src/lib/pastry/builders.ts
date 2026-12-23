@@ -25,5 +25,7 @@ function add(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: T
 }
 
 export function buildPetal(kit: PastryKit, variant: 'blush' | 'deep' = 'blush'): THREE.Mesh {
-  return add(new THREE.Group(), kit.geometries.petal, variant === 'deep' ? kit.materials.petalDeep : kit.materials.petalMat, {}) as THREE.Mesh;
+  // petals float far above the table, where their shadow would land as a loose grey smudge.
+  // receive is off too: under VSM a receiver is also drawn into the shadow map, so it would still cast
+  return add(new THREE.Group(), kit.geometries.petal, variant === 'deep' ? kit.materials.petalDeep : kit.materials.petalMat, { shadow: false, receive: false }) as THREE.Mesh;
 }
