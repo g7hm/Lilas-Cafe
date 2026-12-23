@@ -206,3 +206,4 @@ export function Hero({ onReserve }: HeroProps) {
     </section>
   );
 }
+

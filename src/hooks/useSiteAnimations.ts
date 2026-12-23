@@ -10,6 +10,10 @@ gsap.registerPlugin(ScrollTrigger);
  *  - [data-reveal]            fade + rise (optional value: left | right | scale | image)
  *  - [data-reveal-stagger]    children rise in sequence
  *  - [data-parallax="8"]      gentle scrub parallax (desktop only)
+ *
+ * Entrances are built with gsap.set + gsap.to (rather than from / fromTo
+ * tweens) so they stay stable under React StrictMode's double-mounted effects
+ * and GSAP's lazy ScrollTrigger initialisation.
  * Everything is skipped when the visitor prefers reduced motion.
  */
 export function useSiteAnimations() {
@@ -22,8 +26,9 @@ export function useSiteAnimations() {
         const trigger = { trigger: el, start: 'top 88%', once: true } as const;
 
         if (kind === 'image') {
-          gsap.from(el, {
-            scale: 1.14,
+          gsap.set(el, { scale: 1.14 });
+          gsap.to(el, {
+            scale: 1,
             duration: 1.4,
             ease: 'power3.out',
             clearProps: 'transform',
@@ -32,32 +37,37 @@ export function useSiteAnimations() {
           return;
         }
 
-        const from: gsap.TweenVars = {
-          y: 34,
-          autoAlpha: 0,
+        const hidden: gsap.TweenVars = { y: 34, autoAlpha: 0 };
+        if (kind === 'left') {
+          hidden.x = -36;
+          hidden.y = 0;
+        } else if (kind === 'right') {
+          hidden.x = 36;
+          hidden.y = 0;
+        } else if (kind === 'scale') {
+          hidden.scale = 0.92;
+          hidden.y = 0;
+        }
+        gsap.set(el, hidden);
+        gsap.to(el, {
+          x: 0,
+          y: 0,
+          scale: 1,
+          autoAlpha: 1,
           duration: 0.95,
           ease: 'power3.out',
           clearProps: 'opacity,visibility,transform',
-        };
-        if (kind === 'left') {
-          from.x = -36;
-          from.y = 0;
-        } else if (kind === 'right') {
-          from.x = 36;
-          from.y = 0;
-        } else if (kind === 'scale') {
-          from.scale = 0.92;
-          from.y = 0;
-        }
-        gsap.from(el, { ...from, scrollTrigger: trigger });
+          scrollTrigger: trigger,
+        });
       });
 
       gsap.utils.toArray<HTMLElement>('[data-reveal-stagger]').forEach((group) => {
         const children = Array.from(group.children) as HTMLElement[];
         if (!children.length) return;
-        gsap.from(children, {
-          y: 26,
-          autoAlpha: 0,
+        gsap.set(children, { y: 26, autoAlpha: 0 });
+        gsap.to(children, {
+          y: 0,
+          autoAlpha: 1,
           duration: 0.8,
           stagger: 0.09,
           ease: 'power3.out',
@@ -66,26 +76,24 @@ export function useSiteAnimations() {
         });
       });
 
+      // Gentle scrub parallax on desktop. Uses set + to (not fromTo) so the
+      // scrub tween initialises cleanly in both dev and production builds.
       const mm = gsap.matchMedia();
       mm.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
         gsap.utils.toArray<HTMLElement>('[data-parallax]').forEach((el) => {
           const amount = parseFloat(el.dataset.parallax || '8');
-          gsap.fromTo(
-            el,
-            { yPercent: -amount },
-            {
-              yPercent: amount,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: el.closest('[data-parallax-scope]') ?? el.parentElement ?? el,
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: true,
-              },
+          gsap.set(el, { yPercent: -amount });
+          gsap.to(el, {
+            yPercent: amount,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: el.closest('[data-parallax-scope]') ?? el.parentElement ?? el,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
             },
-          );
+          });
         });
-        return () => mm.revert();
       });
     });
 
