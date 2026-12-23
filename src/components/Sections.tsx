@@ -496,27 +496,16 @@ function MapIllustration() {
 
         {/* Roads */}
         <g className="map-roads" fill="none" stroke="#FFFEFA" strokeLinecap="round">
-          <path d="M 92 -20 C 102 150 72 380 118 660" strokeWidth="30" />
-          <path d="M 300 -20 C 300 150 328 362 322 660" strokeWidth="24" />
-          <path d="M -20 176 C 130 140 330 224 620 142" strokeWidth="28" />
-          <path d="M -20 556 C 170 528 400 586 620 528" strokeWidth="34" />
-          <path d="M 326 404 C 360 398 410 396 452 398" strokeWidth="16" />
-        </g>
-
-        {/* Street names */}
-        <g className="map-street-label">
-          <text transform="translate(78 356) rotate(-83)">Portobello Road</text>
-          <text transform="translate(310 112) rotate(82)">Ledbury Road</text>
-          <text transform="translate(410 168) rotate(-12)">Westbourne Grove</text>
-          <text transform="translate(172 562) rotate(-4)">Notting Hill Gate</text>
-          <text x="356" y="422" className="map-street-label--small">
-            Ledbury Mews North
-          </text>
+          <path id="map-road-portobello" d="M 92 -20 C 102 150 72 380 118 660" strokeWidth="30" />
+          <path id="map-road-ledbury" d="M 300 -20 C 300 150 328 362 322 660" strokeWidth="24" />
+          <path id="map-road-westbourne" d="M -20 176 C 130 140 330 224 620 142" strokeWidth="28" />
+          <path id="map-road-notting-hill-gate" d="M -20 556 C 170 528 400 586 620 528" strokeWidth="34" />
+          <path id="map-road-ledbury-mews" d="M 326 404 C 360 398 410 396 452 398" strokeWidth="16" />
         </g>
 
         {/* Walking route from the tube */}
         <path
-          d="M 486 536 C 452 522 360 556 338 518 C 322 486 330 438 322 408 C 342 399 376 397 404 398"
+          d="M 486 536 C 452 522 360 556 338 518 C 322 486 330 438 322 408 C 350 399 404 397 452 398"
           fill="none"
           stroke="#A3466C"
           strokeWidth="2.6"
@@ -524,6 +513,35 @@ function MapIllustration() {
           strokeDasharray="1 8"
           className="map-route"
         />
+
+        {/* Street names follow the road centerlines. */}
+        <g className="map-street-label">
+          <text textAnchor="middle">
+            <textPath href="#map-road-portobello" startOffset="55%">
+              Portobello Road
+            </textPath>
+          </text>
+          <text textAnchor="middle">
+            <textPath href="#map-road-ledbury" startOffset="18%">
+              Ledbury Road
+            </textPath>
+          </text>
+          <text textAnchor="middle">
+            <textPath href="#map-road-westbourne" startOffset="66%">
+              Westbourne Grove
+            </textPath>
+          </text>
+          <text textAnchor="middle">
+            <textPath href="#map-road-notting-hill-gate" startOffset="30%">
+              Notting Hill Gate
+            </textPath>
+          </text>
+          <text textAnchor="middle" className="map-street-label--small">
+            <textPath href="#map-road-ledbury-mews" startOffset="43%">
+              Ledbury Mews North
+            </textPath>
+          </text>
+        </g>
 
         {/* Tube station roundel */}
         <g transform="translate(486 552)">
@@ -538,7 +556,7 @@ function MapIllustration() {
         </g>
 
         {/* Lilas pin */}
-        <g className="map-pin">
+        <g className="map-pin" transform="translate(46 0)">
           <circle cx="406" cy="362" r="20" className="map-pin__pulse" />
           <rect x="280" y="274" width="252" height="50" rx="25" fill="#FFFEFA" className="map-pin__chip" />
           <text x="406" y="297" textAnchor="middle" className="map-pin__name">

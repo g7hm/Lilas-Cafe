@@ -1142,12 +1142,16 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   fill: #584651;
+  stroke: #fffeFA;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
 }
 
 .map-street-label .map-street-label--small {
-  font-size: 8.4px;
+  font-size: 7.2px;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   fill: #7e2e4d;
 }
 
