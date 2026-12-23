@@ -9,7 +9,8 @@ gsap.registerPlugin(ScrollTrigger);
  * One coherent scroll-motion pass for the whole home page:
  *  - [data-reveal]            fade + rise (optional value: left | right | scale | image)
  *  - [data-reveal-stagger]    children rise in sequence
- *  - [data-parallax="8"]      gentle scrub parallax (desktop only)
+ *  - [data-parallax="8"]      gentle scrub parallax, vertical (desktop only)
+ *  - [data-parallax-x="24"]   scrub parallax, horizontal drift in px (desktop only)
  *
  * Entrances are built with gsap.set + gsap.to (rather than from / fromTo
  * tweens) so they stay stable under React StrictMode's double-mounted effects
@@ -85,6 +86,22 @@ export function useSiteAnimations() {
           gsap.set(el, { yPercent: -amount });
           gsap.to(el, {
             yPercent: amount,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: el.closest('[data-parallax-scope]') ?? el.parentElement ?? el,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          });
+        });
+
+        // Horizontal line-by-line drift for editorial headings (px from centre).
+        gsap.utils.toArray<HTMLElement>('[data-parallax-x]').forEach((el) => {
+          const amount = parseFloat(el.dataset.parallaxX || '24');
+          gsap.set(el, { x: -amount });
+          gsap.to(el, {
+            x: amount,
             ease: 'none',
             scrollTrigger: {
               trigger: el.closest('[data-parallax-scope]') ?? el.parentElement ?? el,

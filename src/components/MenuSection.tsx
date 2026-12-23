@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MENU_CATEGORIES } from '../data/menu';
 import { img, imgSrcSet } from '../lib/images';
 import { prefersReducedMotion } from '../lib/scroll';
 import { ArrowUpRight, FlowerMark } from './Icons';
+
+gsap.registerPlugin(ScrollTrigger);
 
 type MenuSectionProps = {
   onReserve: () => void;
@@ -13,6 +16,7 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
   const [activeId, setActiveId] = useState(MENU_CATEGORIES[0].id);
   const [animated, setAnimated] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeIndex = MENU_CATEGORIES.findIndex((c) => c.id === activeId);
   const active = MENU_CATEGORIES[activeIndex] ?? MENU_CATEGORIES[0];
@@ -67,6 +71,41 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
     return () => ctx.revert();
   }, [activeId, animated]);
 
+  // Headline entrance: each word rises out of its mask in sequence, a hand-drawn
+  // swash underlines “mood.” and a little blossom pops in to finish the line.
+  useLayoutEffect(() => {
+    if (prefersReducedMotion() || !headlineRef.current) return;
+    const ctx = gsap.context(() => {
+      const words = gsap.utils.toArray<HTMLElement>('.menu__word-in');
+      const swashes = gsap.utils.toArray<SVGPathElement>('.menu__swash path');
+      const bloom = headlineRef.current?.querySelector<HTMLElement>('.menu__bloom');
+      if (!words.length) return;
+
+      gsap.set(words, { yPercent: 140, rotate: 3 });
+      gsap.set(swashes, { strokeDasharray: 1, strokeDashoffset: 1, autoAlpha: 0 });
+      if (bloom) gsap.set(bloom, { autoAlpha: 0, scale: 0, rotate: -120 });
+
+      const tl = gsap.timeline({
+        scrollTrigger: { trigger: headlineRef.current, start: 'top 82%', once: true },
+      });
+      tl.to(
+        words,
+        { yPercent: 0, rotate: 0, duration: 1, stagger: 0.07, ease: 'power3.out' },
+        0,
+      )
+        .to(swashes, { autoAlpha: 1, duration: 0.2, stagger: 0.1 }, 0.55)
+        .to(
+          swashes,
+          { strokeDashoffset: 0, duration: 0.85, ease: 'power2.inOut', stagger: 0.12 },
+          0.55,
+        );
+      if (bloom) {
+        tl.to(bloom, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.85, ease: 'back.out(2)' }, 0.95);
+      }
+    }, headlineRef);
+    return () => ctx.revert();
+  }, []);
+
   const onTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = index;
     if (event.key === 'ArrowRight') next = (index + 1) % MENU_CATEGORIES.length;
@@ -88,10 +127,56 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
             <p className="eyebrow" data-reveal>
               The menu <FlowerMark />
             </p>
-            <h2 className="display" id="menu-title" data-reveal>
-              A little something
-              <br />
-              for every <em>mood.</em>
+            <h2 className="display menu__headline" id="menu-title" ref={headlineRef}>
+              <span className="menu__headline-line">
+                <span className="menu__word">
+                  <span className="menu__word-mask">
+                    <span className="menu__word-in">A</span>
+                  </span>
+                </span>{' '}
+                <span className="menu__word">
+                  <span className="menu__word-mask">
+                    <span className="menu__word-in">little</span>
+                  </span>
+                </span>{' '}
+                <span className="menu__word">
+                  <span className="menu__word-mask">
+                    <span className="menu__word-in">something</span>
+                  </span>
+                </span>
+              </span>
+              <span className="menu__headline-line">
+                <span className="menu__word">
+                  <span className="menu__word-mask">
+                    <span className="menu__word-in">for</span>
+                  </span>
+                </span>{' '}
+                <span className="menu__word">
+                  <span className="menu__word-mask">
+                    <span className="menu__word-in">every</span>
+                  </span>
+                </span>{' '}
+                <span className="menu__word menu__word--mood">
+                  <span className="menu__word-mask">
+                    <span className="menu__word-in">
+                      <em>mood.</em>
+                    </span>
+                  </span>
+                  <svg
+                    className="menu__swash"
+                    viewBox="0 0 240 28"
+                    fill="none"
+                    aria-hidden="true"
+                    preserveAspectRatio="none"
+                  >
+                    <path pathLength="1" d="M4 19 C 54 7, 128 4, 236 12" />
+                    <path pathLength="1" d="M28 25 C 84 17, 142 15, 198 21" />
+                  </svg>
+                  <span className="menu__bloom" aria-hidden="true">
+                    <FlowerMark petals={6} />
+                  </span>
+                </span>
+              </span>
             </h2>
           </div>
           <div className="menu__head-aside" data-reveal>

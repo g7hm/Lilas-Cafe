@@ -11,19 +11,27 @@ export function Journal() {
   return (
     <section className="journal section" id="journal" aria-labelledby="journal-title">
       <div className="container">
-        <div className="journal__head">
-          <div>
+        <div className="journal__head" data-parallax-scope>
+          <div className="journal__head-main">
             <p className="eyebrow" data-reveal>
               The Journal <FlowerMark />
             </p>
-            <h2 className="display" id="journal-title" data-reveal>
-              Notes from the <em>neighbourhood.</em>
+            <h2 className="display journal__title" id="journal-title" data-reveal>
+              <span className="journal__line" data-parallax-x="-38">
+                Notes from the
+              </span>
+              <span className="journal__line journal__line--indent" data-parallax-x="46">
+                <em>neighbourhood.</em>
+              </span>
             </h2>
           </div>
           <p className="journal__head-aside" data-reveal>
             Slow reads on flowers, baking and the little streets we love — written at the corner
             table, usually with a flat white nearby.
           </p>
+          <span className="journal__bloom" aria-hidden="true" data-parallax="14">
+            <FlowerMark petals={6} />
+          </span>
         </div>
 
         <div className="journal__grid" data-reveal-stagger>

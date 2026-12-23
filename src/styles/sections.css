@@ -34,6 +34,87 @@
   color: var(--violet);
 }
 
+/* Headline — words rise from masks, then the swash & blossom draw in */
+.menu__headline {
+  position: relative;
+}
+
+.menu__headline-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.menu__word {
+  position: relative;
+  display: inline-block;
+}
+
+.menu__word-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding: 0.06em 0.03em 0.16em;
+  margin: -0.06em -0.03em -0.16em;
+}
+
+.menu__word-in {
+  display: inline-block;
+  transform-origin: 0% 100%;
+  will-change: transform;
+}
+
+.menu__word--mood {
+  padding-right: 0.12em;
+}
+
+.menu__swash {
+  position: absolute;
+  left: -3%;
+  bottom: -0.15em;
+  width: 103%;
+  height: 0.34em;
+  overflow: visible;
+  color: var(--wisteria);
+  pointer-events: none;
+}
+
+.menu__swash path {
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.menu__swash path + path {
+  stroke-width: 2.2;
+  opacity: 0.6;
+}
+
+.menu__bloom {
+  position: absolute;
+  top: -0.2em;
+  right: -0.42em;
+  width: 0.44em;
+  height: 0.44em;
+  color: var(--rose);
+  pointer-events: none;
+  --mark-center: var(--cream);
+}
+
+.menu__bloom svg {
+  width: 100%;
+  height: 100%;
+  animation: bloom-sway 6s ease-in-out infinite;
+}
+
+@keyframes bloom-sway {
+  0%,
+  100% {
+    transform: rotate(-8deg) scale(1);
+  }
+  50% {
+    transform: rotate(10deg) scale(1.07);
+  }
+}
+
 .menu__tabs {
   display: flex;
   align-items: center;
@@ -640,9 +721,11 @@
 
 .journal {
   background: var(--cream);
+  overflow: clip;
 }
 
 .journal__head {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -650,7 +733,48 @@
   margin-bottom: clamp(2.2rem, 4.4vw, 3.6rem);
 }
 
+.journal__head-main {
+  position: relative;
+  z-index: 1;
+}
+
+.journal__title {
+  position: relative;
+  z-index: 1;
+}
+
+.journal__line {
+  display: block;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.journal__line--indent {
+  padding-left: clamp(1.6rem, 4.8vw, 4.4rem);
+}
+
+.journal__bloom {
+  position: absolute;
+  z-index: 0;
+  top: -3.4rem;
+  right: clamp(19rem, 29vw, 26rem);
+  width: clamp(190px, 20vw, 280px);
+  aspect-ratio: 1;
+  color: var(--lavender-soft);
+  opacity: 0.62;
+  pointer-events: none;
+}
+
+.journal__bloom svg {
+  width: 100%;
+  height: 100%;
+  animation: spin 90s linear infinite;
+  --mark-center: var(--cream);
+}
+
 .journal__head-aside {
+  position: relative;
+  z-index: 1;
   max-width: 24rem;
   padding-bottom: 0.4rem;
   font-size: 0.98rem;
