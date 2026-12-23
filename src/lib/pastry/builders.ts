@@ -44,6 +44,8 @@ export function buildMacaron(kit: PastryKit, flavour: MacaronFlavour): THREE.Gro
   // top shell (dome facing up)
   add(g, geo.foot, foot, { pos: [0, 0.244, 0] });
   add(g, geo.shell, shell, { pos: [0, 0.256, 0] });
+  // lets the scene swap in the scanned macaron when it has loaded
+  g.userData.macaron = flavour;
   return g;
 }
 

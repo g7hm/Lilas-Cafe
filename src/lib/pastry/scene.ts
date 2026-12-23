@@ -221,6 +221,54 @@ export function createPastryScene(
     .catch(() => {
       // offline or file:// builds keep the coded shapes
     });
+  // A photogrammetry scan of a real macaron (angela135, "macarons", CC BY 4.0; cut out and
+  // decimated by scripts/blender/scan_macaron.py) replaces every coded macaron once loaded. Its
+  // photographed surface comes as luminance, tinted with each flavour's shell colour.
+  const scanMaterials: THREE.Material[] = [];
+  Promise.all([
+    new GLTFLoader().loadAsync(new URL('models/macaron_scan.glb', document.baseURI).href),
+    new THREE.TextureLoader().loadAsync(new URL('textures/macaron_scan_lum_1k.jpg', document.baseURI).href),
+  ])
+    .then(([gltf, lum]) => {
+      let geometry: THREE.BufferGeometry | undefined;
+      gltf.scene.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh && !geometry) geometry = (o as THREE.Mesh).geometry;
+      });
+      if (disposed || !geometry) return lum.dispose();
+      lum.colorSpace = THREE.SRGBColorSpace;
+      lum.flipY = false; // glTF texture coordinates
+      lum.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      modelGeometries.push(geometry);
+      const m = kit.materials;
+      const byFlavour: Record<string, THREE.MeshPhysicalMaterial> = {};
+      for (const [flavour, shell] of [
+        ['mint', m.shellMint],
+        ['blush', m.shellBlush],
+        ['ivory', m.shellIvory],
+      ] as const) {
+        const mat = shell.clone();
+        mat.onBeforeCompile = shell.onBeforeCompile;
+        mat.customProgramCacheKey = shell.customProgramCacheKey;
+        mat.vertexColors = false;
+        mat.map = lum;
+        // the scan carries its own crust and feet; no drawn bump or flour map on top
+        mat.bumpMap = null;
+        mat.normalMap = null;
+        byFlavour[flavour] = mat;
+        scanMaterials.push(mat);
+      }
+      scanMaterials.push(lum as unknown as THREE.Material);
+      stage.traverse((o) => {
+        const flavour = o.userData.macaron as string | undefined;
+        if (!flavour || !byFlavour[flavour]) return;
+        for (const child of o.children) child.visible = false;
+        const scan = new THREE.Mesh(geometry, byFlavour[flavour]);
+        scan.castShadow = scan.receiveShadow = true;
+        o.add(scan);
+      });
+      if (!running) renderFrameStatic();
+    })
+    .catch(() => {});
   // Photographed almond-flour grain (Poly Haven macro_flour, CC0) for the macaron crust and feet,
   // in place of the drawn bump.
   let flourNormal: THREE.Texture | null = null;
@@ -1105,6 +1153,7 @@ export function createPastryScene(
       window.removeEventListener('pointermove', onCursor);
       document.removeEventListener('pointerleave', onCursorGone);
       flourNormal?.dispose();
+      scanMaterials.forEach((x) => x.dispose());
       modelGeometries.forEach((g) => g.dispose());
       wordMat.dispose();
       renderer.dispose();

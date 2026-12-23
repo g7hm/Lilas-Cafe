@@ -41,3 +41,4 @@ Self-hosted via `@fontsource` packages.
 | --- | --- | --- |
 | Hero 3D scene | Studio lighting environment (HDRI) | Poly Haven `studio_small_08` (CC0, https://polyhaven.com/a/studio_small_08) |
 | Hero 3D macarons | Almond-flour surface grain (normal map) | Poly Haven `macro_flour` (CC0, https://polyhaven.com/a/macro_flour) |
+| Hero 3D macarons | Photogrammetry scan of a real macaron, cut from a stack, decimated and tinted per flavour (`scripts/blender/scan_macaron.py`) | "macarons" by angela135, CC BY 4.0, https://sketchfab.com/3d-models/macarons-e2267c11d8bc4bd2b5a63cd8baa941fd (fetched from the Objaverse mirror) |
