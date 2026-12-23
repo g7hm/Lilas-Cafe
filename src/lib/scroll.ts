@@ -1,4 +1,5 @@
 import Lenis from 'lenis';
+import Snap from 'lenis/snap';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -47,10 +48,31 @@ export function initSmoothScroll(): () => void {
   gsap.ticker.add(tick);
   gsap.ticker.lagSmoothing(0);
 
+  // Soft settle onto major sections: proximity only, so tall sections scroll
+  // freely; desktop pointers only, since touch keeps its native momentum.
+  let snap: Snap | null = null;
+  if (window.matchMedia('(pointer: fine) and (min-width: 900px)').matches) {
+    snap = new Snap(instance, {
+      type: 'proximity',
+      distanceThreshold: '22%',
+      debounce: 420,
+      duration: 1.1,
+      easing: anchorEasing,
+    });
+    const sections = document.querySelectorAll<HTMLElement>(
+      '#top, #story, #menu, #specials, #philosophy, #space, #journal, #visit',
+    );
+    snap.addElements([...sections], { align: 'start' });
+    // The page end is a resting point too, so the footer is never pulled away.
+    const footer = document.querySelector<HTMLElement>('footer');
+    if (footer) snap.addElement(footer, { align: 'end' });
+  }
+
   let destroyed = false;
   const cleanup = () => {
     if (destroyed) return;
     destroyed = true;
+    snap?.destroy();
     gsap.ticker.remove(tick);
     instance.off('scroll', ScrollTrigger.update);
     instance.destroy();
