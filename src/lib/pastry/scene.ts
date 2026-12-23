@@ -133,7 +133,8 @@ export function createPastryScene(
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  // variance shadows blur into the wide penumbra of a big softbox
+  renderer.shadowMap.type = THREE.VSMShadowMap;
 
   const kit = createPastryKit();
   const scene = new THREE.Scene();
@@ -154,11 +155,8 @@ export function createPastryScene(
       hdr.mapping = THREE.EquirectangularReflectionMapping;
       hdrTexture = hdr;
       scene.environment = hdr;
-      scene.environmentIntensity = 0.32;
-      // the mirror glaze reflects the studio at full strength: its gloss is in its reflections
-      kit.materials.glaze.envMap = hdr;
-      kit.materials.glaze.envMapIntensity = 1.35;
-      kit.materials.glaze.needsUpdate = true;
+      // the studio's softboxes do most of the lighting, as in a food shoot
+      scene.environmentIntensity = 0.62;
       scene.environmentRotation.set(0, -0.9, 0);
       if (!running) renderFrameStatic();
     })
@@ -173,10 +171,10 @@ export function createPastryScene(
   scene.add(root);
 
   /* ---------------- lights ---------------- */
-  const hemi = new THREE.HemisphereLight(0xfff4ea, 0xe7b8c4, 0.18);
+  const hemi = new THREE.HemisphereLight(0xfff4ea, 0xe7b8c4, 0.22);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xfff2e2, 4.2);
+  const key = new THREE.DirectionalLight(0xfff2e2, 2.5);
   key.position.set(-1.9, 7.4, 4.0);
   key.target.position.set(0, 0.1, 0);
   key.castShadow = true;
@@ -188,13 +186,13 @@ export function createPastryScene(
   key.shadow.camera.bottom = -2.6;
   key.shadow.camera.near = 1;
   key.shadow.camera.far = 18;
-  key.shadow.bias = -0.0006;
-  key.shadow.normalBias = 0.05;
-  key.shadow.radius = 4;
-  key.shadow.blurSamples = 16;
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.03;
+  key.shadow.radius = 14;
+  key.shadow.blurSamples = 24;
   scene.add(key, key.target);
 
-  const rim = new THREE.DirectionalLight(0xffaac6, 1.55);
+  const rim = new THREE.DirectionalLight(0xffc4d4, 1.0);
   rim.position.set(4.8, 3.4, -4.2);
   scene.add(rim);
 
@@ -215,7 +213,7 @@ export function createPastryScene(
      floating pieces' falling onto the same surface) and a soft contact pool where plate meets
      table. It lives in the cake's group, so it tilts with the plate and touches it exactly. */
   const floorGeo = new THREE.PlaneGeometry(9, 9);
-  const floorMat = new THREE.ShadowMaterial({ color: 0x4a3040, opacity: 0.26 });
+  const floorMat = new THREE.ShadowMaterial({ color: 0x4a3040, opacity: 0.18 });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.176;

@@ -8,9 +8,38 @@ import {
   createPlateGeometry,
   createShellGeometry,
   makeBumpTexture,
+  makeStreakTexture,
 } from './shapes';
 
 export type PastryKit = ReturnType<typeof createPastryKit>;
+
+const SSS_TARGET = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );';
+
+/**
+ * Light that enters cream, almond shell or frosting scatters and comes back out past the
+ * shadow line, tinted by the food. three has no subsurface model for MeshPhysicalMaterial,
+ * so the direct-light falloff is wrapped around the form and the wrapped band is tinted:
+ * the usual real-time stand-in, and what keeps food from reading as hard plastic.
+ */
+function addScatter(material: THREE.MeshPhysicalMaterial, tint: number, wrap = 0.5) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.sssTint = { value: new THREE.Color(tint) };
+    shader.uniforms.sssWrap = { value: wrap };
+    shader.fragmentShader =
+      'uniform vec3 sssTint;\nuniform float sssWrap;\n' +
+      shader.fragmentShader.replace(
+        '#include <lights_physical_pars_fragment>',
+        THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+          SSS_TARGET,
+          `${SSS_TARGET}
+	float wrapNL = saturate( ( dot( geometryNormal, directLight.direction ) + sssWrap ) / ( 1.0 + sssWrap ) );
+	reflectedLight.directDiffuse += max( wrapNL - dotNL, 0.0 ) * directLight.color * sssTint * BRDF_Lambert( material.diffuseColor );`,
+        ),
+      );
+  };
+  material.customProgramCacheKey = () => 'food-scatter';
+  return material;
+}
 
 /**
  * Shared geometry + physically based materials. Keeping one kit per scene
@@ -28,6 +57,13 @@ export function createPastryKit() {
   bumpShell.repeat.set(4, 4);
   const bumpCake = makeBumpTexture(41, { base: 150, amp: 34, pores: 900 });
   bumpCake.repeat.set(2, 1);
+  // almond-flour mottling and flecks in the baked shell's colour, never one flat tint
+  const shellMottle = makeBumpTexture(61, { base: 246, amp: 9, pores: 2600, poreSize: 0.9 });
+  shellMottle.colorSpace = THREE.SRGBColorSpace;
+  shellMottle.repeat.set(3, 3);
+  // palette-knife marks around the frosted cake
+  const knife = makeStreakTexture(77);
+  knife.repeat.set(3, 1);
 
   /* ---------------- geometry ---------------- */
   const shell = createShellGeometry();
@@ -40,45 +76,59 @@ export function createPastryKit() {
   const plate = createPlateGeometry();
   const sphere = new THREE.SphereGeometry(1, 24, 18);
   const drupelet = new THREE.SphereGeometry(1, 12, 10);
-  const crumb = new THREE.IcosahedronGeometry(1, 0);
+  // a crushed-pistachio crumb: a rounded, irregular nugget, never a cut gem
+  const crumb = new THREE.IcosahedronGeometry(1, 2);
+  {
+    const p = crumb.attributes.position as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const n = 1 + 0.22 * Math.sin(v.x * 3.1 + 1.2) * Math.sin(v.y * 2.7 + 0.4) + 0.12 * Math.sin(v.z * 5.3 + v.x * 2.1);
+      p.setXYZ(i, v.x * n * 1.15, v.y * n * 0.8, v.z * n);
+    }
+    crumb.computeVertexNormals();
+  }
   const leafCone = new THREE.ConeGeometry(0.05, 0.2, 6);
 
   /* ---------------- shells ---------------- */
   const shellMint = new THREE.MeshPhysicalMaterial({
     color: 0xb3d2ab,
     vertexColors: true,
-    roughness: 0.68,
-    sheen: 0.28,
+    roughness: 0.62,
+    map: shellMottle,
+    sheen: 0.12,
     sheenRoughness: 0.55,
     sheenColor: new THREE.Color(0xeaf5e2),
-    specularIntensity: 0.55,
+    specularIntensity: 0.5,
     bumpMap: bumpShell,
-    bumpScale: 1.7,
-    envMapIntensity: 0.9,
+    bumpScale: 0.55,
+    envMapIntensity: 0.75,
   });
   const shellBlush = new THREE.MeshPhysicalMaterial({
     color: 0xf2adbc,
     vertexColors: true,
-    roughness: 0.68,
-    sheen: 0.28,
+    roughness: 0.62,
+    map: shellMottle,
+    sheen: 0.12,
     sheenRoughness: 0.55,
     sheenColor: new THREE.Color(0xffe6ec),
-    specularIntensity: 0.55,
+    specularIntensity: 0.5,
     bumpMap: bumpShell,
-    bumpScale: 1.7,
-    envMapIntensity: 0.9,
+    bumpScale: 0.55,
+    envMapIntensity: 0.75,
   });
   const shellIvory = new THREE.MeshPhysicalMaterial({
     color: 0xf5e3c9,
     vertexColors: true,
-    roughness: 0.68,
-    sheen: 0.28,
+    roughness: 0.62,
+    map: shellMottle,
+    sheen: 0.12,
     sheenRoughness: 0.55,
     sheenColor: new THREE.Color(0xfff3e4),
-    specularIntensity: 0.55,
+    specularIntensity: 0.5,
     bumpMap: bumpShell,
-    bumpScale: 1.7,
-    envMapIntensity: 0.9,
+    bumpScale: 0.55,
+    envMapIntensity: 0.75,
   });
 
   const footMint = new THREE.MeshPhysicalMaterial({
@@ -110,10 +160,8 @@ export function createPastryKit() {
   const fillPistachio = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     color: 0xc4d9a6,
-    roughness: 0.36,
-    clearcoat: 0.25,
-    clearcoatRoughness: 0.5,
-    sheen: 0.6,
+    roughness: 0.48,
+    sheen: 0.35,
     sheenColor: new THREE.Color(0xe6f2d2),
     bumpMap: bumpFine,
     bumpScale: 0.08,
@@ -122,20 +170,16 @@ export function createPastryKit() {
   const fillRose = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     color: 0xffe6d8,
-    roughness: 0.36,
-    clearcoat: 0.25,
-    clearcoatRoughness: 0.5,
-    sheen: 0.6,
+    roughness: 0.48,
+    sheen: 0.35,
     sheenColor: new THREE.Color(0xfff3ea),
     envMapIntensity: 0.7,
   });
   const fillBlush = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     color: 0xf6c3ce,
-    roughness: 0.38,
-    clearcoat: 0.22,
-    clearcoatRoughness: 0.5,
-    sheen: 0.55,
+    roughness: 0.5,
+    sheen: 0.35,
     sheenColor: new THREE.Color(0xffe9ee),
     envMapIntensity: 0.7,
   });
@@ -144,9 +188,9 @@ export function createPastryKit() {
   const creamPistachio = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     color: 0xc9dcb0,
-    roughness: 0.52,
-    sheen: 0.7,
-    sheenRoughness: 0.5,
+    roughness: 0.44,
+    sheen: 0.3,
+    sheenRoughness: 0.6,
     sheenColor: new THREE.Color(0xeef6e2),
     specularIntensity: 0.6,
     bumpMap: bumpFine,
@@ -157,9 +201,9 @@ export function createPastryKit() {
   const creamRose = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     color: 0xf8d4d8,
-    roughness: 0.52,
-    sheen: 0.7,
-    sheenRoughness: 0.5,
+    roughness: 0.44,
+    sheen: 0.3,
+    sheenRoughness: 0.6,
     sheenColor: new THREE.Color(0xfff0f2),
     specularIntensity: 0.6,
     bumpMap: bumpFine,
@@ -168,22 +212,21 @@ export function createPastryKit() {
   });
 
   /* ---------------- entremet, plate & props ---------------- */
+  // smoothed buttercream frosting: satin, with palette-knife marks and soft light in the fat
   const glaze = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.16,
-    roughnessMap: bumpCake,
+    roughness: 0.4,
+    roughnessMap: knife,
     metalness: 0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.07,
-    bumpMap: glazeSwell,
-    bumpScale: 0.35,
-    ior: 1.47,
-    specularIntensity: 0.9,
+    bumpMap: knife,
+    bumpScale: 3.2,
+    ior: 1.45,
+    specularIntensity: 0.7,
     sheen: 0.25,
-    sheenRoughness: 0.4,
-    sheenColor: new THREE.Color(0xffd6df),
-    envMapIntensity: 1.1,
+    sheenRoughness: 0.7,
+    sheenColor: new THREE.Color(0xffe3ea),
+    envMapIntensity: 0.8,
   });
   const ivoryBand = new THREE.MeshPhysicalMaterial({
     color: 0xfff6ea,
@@ -270,9 +313,8 @@ export function createPastryKit() {
     envMapIntensity: 0.6,
   });
   const pistachioKernel = new THREE.MeshPhysicalMaterial({
-    color: 0x93b55c,
-    roughness: 0.55,
-    clearcoat: 0.2,
+    color: 0x9dba6a,
+    roughness: 0.7,
     sheen: 0.4,
     sheenColor: new THREE.Color(0xe1eccb),
     envMapIntensity: 0.7,
@@ -283,7 +325,7 @@ export function createPastryKit() {
     envMapIntensity: 0.6,
   });
 
-  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell];
+  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell, shellMottle, knife];
   const geometries = {
     shell,
     foot,
@@ -324,6 +366,19 @@ export function createPastryKit() {
     pistachioKernel,
     crumbMat,
   };
+
+  // the tint is the colour light takes on inside each ingredient: richer than its surface
+  addScatter(shellMint, 0x9fd08f);
+  addScatter(shellBlush, 0xff8fa8);
+  addScatter(shellIvory, 0xffcf9e);
+  [footMint, footBlush, footIvory].forEach((m) => addScatter(m, 0xffe2c8, 0.4));
+  addScatter(fillPistachio, 0xb6dc84, 0.6);
+  addScatter(fillRose, 0xffc9b0, 0.6);
+  addScatter(fillBlush, 0xff9fb4, 0.6);
+  addScatter(creamPistachio, 0xb8de8a, 0.6);
+  addScatter(creamRose, 0xffa9b8, 0.6);
+  addScatter(glaze, 0xff8fa6, 0.55);
+  addScatter(pistachioKernel, 0xb4d27a, 0.5);
 
   return { geometries, materials, textures };
 }

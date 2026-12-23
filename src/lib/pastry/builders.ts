@@ -189,13 +189,16 @@ export function buildCake(kit: PastryKit): THREE.Group {
   const rimGeo = new THREE.TorusGeometry(1.755, 0.013, 10, 150);
   add(g, rimGeo, mat.gold, { pos: [0, -0.048, 0], rot: [Math.PI / 2, 0, 0], shadow: false });
 
-  /* glazed mousse body, with a vertical blush gradient baked into vertex colours */
+  /* frosted body, with a vertical blush gradient baked into vertex colours */
   const cakeGeo = geo.cake.clone();
   const pos = cakeGeo.attributes.position as THREE.BufferAttribute;
+  // the palette-knife marks run around the cake, so v follows height rather than profile index
+  const cakeUv = cakeGeo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) cakeUv.setY(i, pos.getY(i) * 0.32);
   const colors = new Float32Array(pos.count * 3);
-  const low = new THREE.Color(0xe28fa4);
-  const mid = new THREE.Color(0xf2adbd);
-  const high = new THREE.Color(0xf9c6d1);
+  const low = new THREE.Color(0xe9a3b4);
+  const mid = new THREE.Color(0xf3b9c6);
+  const high = new THREE.Color(0xf8d0d9);
   const tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const t = Math.min(1, Math.max(0, pos.getY(i) / 1.085));

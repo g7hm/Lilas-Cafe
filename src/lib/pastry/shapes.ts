@@ -31,6 +31,51 @@ export function lathe(profile: Array<[number, number]>, segments = 96): THREE.La
 /*  Procedural bump maps (canvas -> texture, no external files)        */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Palette-knife marks on smoothed buttercream: soft bands that run around the cake (along u),
+ * varying up its side (along v), with a few fine air-pocket pores.
+ */
+export function makeStreakTexture(seed: number, size = 512): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const rnd = mulberry32(seed);
+  ctx.fillStyle = 'rgb(150,150,150)';
+  ctx.fillRect(0, 0, size, size);
+  const octave = document.createElement('canvas');
+  const octx = octave.getContext('2d')!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  [
+    [3, 24, 0.5],
+    [5, 60, 0.34],
+    [8, 140, 0.2],
+  ].forEach(([w, h, alpha]) => {
+    octave.width = w;
+    octave.height = h;
+    const img = octx.createImageData(w, h);
+    for (let k = 0; k < img.data.length; k += 4) {
+      const v = 150 + (rnd() - 0.5) * 120;
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = v;
+      img.data[k + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(octave, 0, 0, size, size);
+  });
+  ctx.globalAlpha = 1;
+  for (let k = 0; k < 600; k++) {
+    const v = 110 + rnd() * 30;
+    ctx.fillStyle = `rgba(${v},${v},${v},0.5)`;
+    ctx.beginPath();
+    ctx.ellipse(rnd() * size, rnd() * size, 0.6 + rnd() * 1.6, 0.4 + rnd(), 0, 0, TAU);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
 export function makeBumpTexture(
   seed: number,
   { base = 150, amp = 70, pores = 2200, size = 512, cracks = 0, poreSize = 1.2 } = {},
@@ -147,7 +192,8 @@ export function createShellGeometry(): THREE.LatheGeometry {
     const a = Math.atan2(z, x);
     // piped by hand: never quite round, the dome a touch lopsided
     const r = 1 + 0.014 * Math.sin(3 * a + 0.7) + 0.008 * Math.sin(5 * a + 2.1);
-    const h = 1 + 0.045 * Math.sin(2 * a + 1.3) * smoothstep(0.1, 0.48, y);
+    // the lopsided swell fades out toward the crown, so the pole stays one smooth point
+    const h = 1 + 0.045 * Math.sin(2 * a + 1.3) * smoothstep(0.1, 0.48, y) * smoothstep(0.05, 0.5, Math.hypot(x, z));
     pos.setXYZ(i, x * r, y * h, z * r);
     // project the grain from above, so it never pinches at the dome's crown
     uv.setXY(i, x * 0.5 + 0.5, z * 0.5 + 0.5);
