@@ -96,15 +96,21 @@ export function initSmoothScroll(): () => void {
   if (stepping) {
     let busyUntil = 0;
     let lastWheel = 0;
+    let lastStrength = 0;
     stepper = ({ deltaY, event }) => {
       if (instance.isStopped || event.ctrlKey) return true;
       const isWheel = event.type === 'wheel';
       if (!isWheel && event.type !== 'keydown') return true;
       event.preventDefault();
       const now = performance.now();
-      // A gesture's inertia tail keeps arriving after the move: only a pause starts a new step.
-      const fresh = !isWheel || now - lastWheel > 200;
-      if (isWheel) lastWheel = now;
+      // Trackpad momentum arrives as a decaying tail and must not step again; a pause, or a
+      // wheel event at least as strong as the last (steady mouse notches), is a new intent.
+      const strength = Math.abs(deltaY);
+      const fresh = !isWheel || now - lastWheel > 200 || (strength >= 40 && strength >= lastStrength);
+      if (isWheel) {
+        lastWheel = now;
+        lastStrength = strength;
+      }
       if (!fresh || now < busyUntil || deltaY === 0) return false;
 
       const stops = getStops();

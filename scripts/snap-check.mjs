@@ -3,10 +3,14 @@
 import { chromium } from 'playwright-core';
 
 const url = process.argv[2] ?? 'http://localhost:5173';
-const viewports = [
+const only = process.argv[3]; // optional "1440x900" to check one size
+const allViewports = [
   { width: 1440, height: 900 },
   { width: 1280, height: 800 },
+  { width: 1536, height: 864 },
+  { width: 1366, height: 768 },
 ];
+const viewports = allViewports.filter((v) => !only || `${v.width}x${v.height}` === only);
 
 let failures = 0;
 const expect = (ok, msg) => {
@@ -67,9 +71,15 @@ for (const vp of viewports) {
       top: Math.round(el.getBoundingClientRect().top + scrollY),
     })),
   );
-  for (const { id, top } of sectionTops) {
+  for (const [i, { id, top }] of sectionTops.entries()) {
     if (id === 'footer') continue;
-    expect(stops.some((y) => Math.abs(y - top) <= 2), `#${id} top is a stop`);
+    const at = stops.findIndex((y) => Math.abs(y - top) <= 2);
+    expect(at >= 0, `#${id} top is a stop`);
+    // One screen per section: the next stop is the next section (or the page end), never a second page.
+    const next = sectionTops[i + 1];
+    const nextStop = stops[at + 1];
+    const ok = next.id === 'footer' ? nextStop >= maxY - 2 : Math.abs(nextStop - next.top) <= 2;
+    expect(at >= 0 && ok, `#${id} takes one stop`);
   }
 
   // Every block of content is fully on screen at some stop, so nothing is only glimpsed in motion.
@@ -99,6 +109,19 @@ for (const vp of viewports) {
   expect((await flick(page, 1, 18)) === stops[1], 'a hard swipe moves exactly one stop');
   expect((await flick(page, 1)) === stops[2], 'the next flick moves to the following stop');
   expect((await flick(page, -1)) === stops[1], 'flicking up goes back one stop');
+
+  // A mouse wheel turned steadily (equal notches ~60ms apart) keeps stepping instead of stalling.
+  for (let i = 0; i < 45; i++) {
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(60);
+  }
+  const afterNotches = await settle(page);
+  expect(stops.indexOf(afterNotches) >= 3, `a steady mouse wheel keeps stepping (at ${afterNotches})`);
+  await page.keyboard.press('Home');
+  await settle(page);
+  await flick(page);
+  await flick(page);
+  await flick(page, -1);
 
   await page.keyboard.press('ArrowDown');
   expect((await settle(page)) === stops[2], 'ArrowDown moves to the next stop');
