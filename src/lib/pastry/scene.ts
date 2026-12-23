@@ -13,6 +13,7 @@ import {
   buildPistachio,
   frostCake,
 } from './builders';
+import { createDepthOfField } from './dof';
 import { mulberry32 } from './shapes';
 
 export type PastryScene = {
@@ -714,9 +715,18 @@ export function createPastryScene(
     });
   };
 
+  // A shallow focus on the wordmark and the cake's face, as a food photographer would set it:
+  // the stack at the back and the far petals fall gently soft.
+  const dof = createDepthOfField(renderer);
+  const APERTURE = 6;
+  const drawHero = () => {
+    camera.getWorldDirection(forward);
+    dof.render(scene, camera, tmpV.copy(WORD_ANCHOR).sub(camera.position).dot(forward) + 0.35, APERTURE);
+  };
+
   const renderFrameStatic = () => {
     placeWord();
-    renderer.render(scene, camera);
+    drawHero();
   };
 
   /* ---------------- motion state ---------------- */
@@ -850,7 +860,7 @@ export function createPastryScene(
     renderPage(driftPetals(t, Math.min(timer.getDelta(), 0.05)));
     if (!visible) return;
     placeWord();
-    renderer.render(scene, camera);
+    drawHero();
   };
 
   const start = () => {
@@ -1007,6 +1017,7 @@ export function createPastryScene(
       hdrTexture?.dispose();
       poolTexture.dispose();
       glyphGeometries.forEach((g) => g.dispose());
+      dof.dispose();
       modelGeometries.forEach((g) => g.dispose());
       wordMat.dispose();
       renderer.dispose();
