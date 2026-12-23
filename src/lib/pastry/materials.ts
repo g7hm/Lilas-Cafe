@@ -187,30 +187,37 @@ export function createPastryKit() {
     envMapIntensity: 0.7,
   });
 
+  // the star nozzle drags fine lines up each piped ridge; they also break the satin sheen
+  const drag = makeStreakTexture(211);
+  drag.center.set(0.5, 0.5);
+  drag.rotation = Math.PI / 2;
+  drag.repeat.set(1, 7);
   // buttercream is satin, not lacquer: soft sheen, no clearcoat
   const creamPistachio = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     color: 0xc9dcb0,
-    roughness: 0.44,
+    roughness: 0.78, // × the drag map (~0.6): a satin ~0.47 broken along the lines
     sheen: 0.3,
     sheenRoughness: 0.6,
     sheenColor: new THREE.Color(0xeef6e2),
     specularIntensity: 0.6,
-    bumpMap: bumpFine,
-    bumpScale: 0.5,
+    bumpMap: drag,
+    bumpScale: 1.1,
+    roughnessMap: drag,
     envMapIntensity: 0.9,
   });
   // buttercream is satin, not lacquer: soft sheen, no clearcoat
   const creamRose = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     color: 0xf8d4d8,
-    roughness: 0.44,
+    roughness: 0.78, // × the drag map (~0.6): a satin ~0.47 broken along the lines
     sheen: 0.3,
     sheenRoughness: 0.6,
     sheenColor: new THREE.Color(0xfff0f2),
     specularIntensity: 0.6,
-    bumpMap: bumpFine,
-    bumpScale: 0.5,
+    bumpMap: drag,
+    bumpScale: 1.1,
+    roughnessMap: drag,
     envMapIntensity: 0.9,
   });
 
@@ -339,7 +346,7 @@ export function createPastryKit() {
     envMapIntensity: 0.6,
   });
 
-  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell, shellMottle, knife, veins];
+  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell, shellMottle, knife, veins, drag];
   const geometries = {
     shell,
     foot,
