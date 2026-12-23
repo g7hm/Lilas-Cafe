@@ -26,6 +26,7 @@ export function createDepthOfField(renderer: THREE.WebGLRenderer) {
       focus: { value: 10 },
       aperture: { value: 0 },
       maxBlur: { value: 1 },
+      aoRadius: { value: 1 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -36,7 +37,7 @@ export function createDepthOfField(renderer: THREE.WebGLRenderer) {
       uniform sampler2D tColor;
       uniform sampler2D tDepth;
       uniform vec2 texel;
-      uniform float near, far, focus, aperture, maxBlur;
+      uniform float near, far, focus, aperture, maxBlur, aoRadius;
       varying vec2 vUv;
 
       float distAt(vec2 uv) {
@@ -74,6 +75,20 @@ export function createDepthOfField(renderer: THREE.WebGLRenderer) {
         }
         vec4 c = sum / wsum;
         c.rgb += glow * (0.35 / 39.0);
+        // contact shadow: where a near neighbour stands just in front, less skylight reaches,
+        // so pieces sit on the cake rather than hover over it
+        if (cDist > 0.0) {
+          float occ = 0.0;
+          for (int i = 0; i < 16; i++) {
+            float fi = float(i);
+            float r = (fi + 0.5) / 16.0 * aoRadius;
+            float a = fi * 2.39996323 + 0.7;
+            float sDist = distAt(vUv + vec2(cos(a), sin(a)) * r * texel);
+            float dz = cDist - sDist;
+            occ += sDist > 0.0 ? smoothstep(0.015, 0.09, dz) * (1.0 - smoothstep(0.35, 0.8, dz)) : 0.0;
+          }
+          c.rgb *= 1.0 - 0.55 * occ / 16.0;
+        }
         // tone map and encode the colour itself, then weight it by coverage again: encoding the
         // premultiplied value would brighten every soft edge (sRGB is not linear)
         gl_FragColor = vec4(c.rgb / max(c.a, 1e-4), c.a);
@@ -108,6 +123,7 @@ export function createDepthOfField(renderer: THREE.WebGLRenderer) {
       // blur scales with the drawing buffer, so it reads the same at every pixel ratio
       u.aperture.value = aperture * 2 * renderer.getPixelRatio();
       u.maxBlur.value = Math.max(1, 7 * renderer.getPixelRatio());
+      u.aoRadius.value = 22 * renderer.getPixelRatio();
       const previous = renderer.getRenderTarget();
       renderer.setRenderTarget(target);
       renderer.setClearColor(0x000000, 0);
