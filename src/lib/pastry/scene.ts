@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import wordmarkGlyphs from './wordmark-glyphs.json';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { createPastryKit } from './materials';
+import { addFoodSurface, createPastryKit } from './materials';
 import { buildPetal } from './builders';
 import { mulberry32 } from './shapes';
 
@@ -227,7 +227,27 @@ export function createPastryScene(
         location.protocol === 'file:'
           ? loadModelScript(name).then((buffer) => gltfLoader.parseAsync(buffer, ''))
           : gltfLoader.loadAsync(new URL(`models/${name}.glb`, document.baseURI).href)
-      ).then((gltf) => gltf.scene);
+      ).then((gltf) => {
+        // undo meshopt's quantisation, so every part shares the model's units and its grain is one size
+        gltf.scene.updateMatrixWorld(true);
+        gltf.scene.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          const packed = mesh.geometry.attributes.position;
+          const at = new THREE.Vector3();
+          const plain = new Float32Array(packed.count * 3);
+          for (let i = 0; i < packed.count; i++) at.fromBufferAttribute(packed, i).applyMatrix4(mesh.matrixWorld).toArray(plain, i * 3);
+          mesh.geometry.setAttribute('position', new THREE.BufferAttribute(plain, 3));
+          mesh.geometry.computeBoundingSphere();
+          mesh.geometry.computeBoundingBox();
+        });
+        gltf.scene.traverse((o) => {
+          o.position.set(0, 0, 0);
+          o.quaternion.identity();
+          o.scale.setScalar(1);
+        });
+        return gltf.scene;
+      });
       sources.set(name, source);
     }
     return source;
@@ -235,7 +255,7 @@ export function createPastryScene(
   const frosting = { roughness: 0.62, sheen: 0.7, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xffffff) };
   const shades: Record<string, THREE.MeshPhysicalMaterial> = {
     body: new THREE.MeshPhysicalMaterial({ color: 0xf5d3db, ...frosting }),
-    shell: new THREE.MeshPhysicalMaterial({ color: 0xfff4ec, ...frosting }),
+    shell: new THREE.MeshPhysicalMaterial({ color: 0xfff4ec, ...frosting, side: THREE.DoubleSide }),
     piping: new THREE.MeshPhysicalMaterial({ color: 0x9fc4a6, ...frosting, roughness: 0.5 }),
     cherry: new THREE.MeshPhysicalMaterial({ color: 0x9c0b26, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }),
     stem: new THREE.MeshPhysicalMaterial({ color: 0x5f4a2a, roughness: 0.65 }),
@@ -254,6 +274,13 @@ export function createPastryScene(
     // the scan's own photographed petals, lifted out of its dim capture light, with a velvet sheen
     rose: new THREE.MeshPhysicalMaterial({ color: new THREE.Color().setRGB(1.45, 1.3, 1.4), roughness: 0.6, sheen: 0.8, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xffd0de), side: THREE.DoubleSide }),
   };
+  // shade in cream stays warm, in pistachio green, in fruit a deep red
+  addFoodSurface(shades.body, { grain: 170, depth: 0.05, mottle: 0.04, shade: [0.4, 0.62, 0.52] });
+  addFoodSurface(shades.shell, { grain: 170, depth: 0.1, mottle: 0.08, shade: [0.45, 0.62, 0.62] });
+  addFoodSurface(shades.piping, { grain: 190, depth: 0.1, mottle: 0.12, shade: [0.72, 0.5, 0.66] });
+  addFoodSurface(shades.cherry, { grain: 16, depth: 0.03, mottle: 0.5, shade: [0.8, 1.3, 1.2] });
+  addFoodSurface(shades.stem, { grain: 60, depth: 0.12, mottle: 0.5, shade: [0.7, 0.8, 0.9] });
+  addFoodSurface(shades.raspberry, { grain: 45, depth: 0.05, mottle: 0.35, shade: [0.6, 1.2, 1] });
   const replaced = new Set<THREE.Material>();
   const loading: Promise<unknown>[] = [];
   /**
@@ -284,7 +311,6 @@ export function createPastryScene(
           mesh.castShadow = mesh.receiveShadow = shadows;
         });
         if (fit === 'sphere') {
-          // meshopt quantisation keeps a dequantising scale on each node: measure with it applied
           piece.updateMatrixWorld(true);
           const sphere = new THREE.Box3().setFromObject(piece).getBoundingSphere(new THREE.Sphere());
           piece.scale.setScalar(0.5 / sphere.radius);
@@ -530,6 +556,7 @@ export function createPastryScene(
   const counterBerry = floaters.find((f) => f.baseX === -1.98)!;
 
   /* ---------------- camera fit & resize ---------------- */
+  const finePointer = window.matchMedia('(pointer: fine)');
   let width = 1;
   let height = 1;
   const FIT_HALF_W = 2.34;
@@ -563,8 +590,11 @@ export function createPastryScene(
   const resize = () => {
     width = Math.max(1, host.clientWidth);
     height = Math.max(1, host.clientHeight);
-    const dprCap = 2;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+    // Zooming in, by browser or by pinch, asks for more pixels per CSS pixel: follow it, or the
+    // canvas is stretched and goes soft. Bounded by total pixels (about a 4K screen); phones stay at 2.
+    const wanted = (window.devicePixelRatio || 1) * (window.visualViewport?.scale ?? 1);
+    const most = finePointer.matches ? Math.max(2, Math.sqrt(8.3e6 / (width * height))) : 2;
+    renderer.setPixelRatio(Math.min(wanted, most));
     renderer.setSize(width, height, false);
     // The canvas spans the whole hero so the wordmark can live in the scene, but the pastry is
     // framed in the part right of --hx-frame-left: the camera is fitted to that frame and the
@@ -813,7 +843,6 @@ export function createPastryScene(
   /* A petal on the breeze shies from a reaching pointer: pushed a little way off, spun, and
      eased back onto its own path. Fine pointers only, so a tap never chases it. */
   const cursor = { x: 0, y: 0, active: false };
-  const finePointer = window.matchMedia('(pointer: fine)');
   const onCursor = (e: PointerEvent) => {
     cursor.x = e.clientX;
     cursor.y = e.clientY;
@@ -1047,6 +1076,18 @@ export function createPastryScene(
 
   resize();
 
+  // a pinch zoom does not resize the window; redraw once it settles, not on every step of it
+  let pinch = window.visualViewport?.scale ?? 1;
+  let pinchTimer = 0;
+  const onPinch = () => {
+    const scale = window.visualViewport!.scale;
+    if (scale === pinch) return;
+    pinch = scale;
+    window.clearTimeout(pinchTimer);
+    pinchTimer = window.setTimeout(resize, 160);
+  };
+  window.visualViewport?.addEventListener('resize', onPinch);
+
   const attachWord = (element: HTMLElement) => {
     const hostBox = host.getBoundingClientRect();
     const box = element.getBoundingClientRect();
@@ -1124,6 +1165,8 @@ export function createPastryScene(
       poolTexture.dispose();
       glyphGeometries.forEach((g) => g.dispose());
       window.removeEventListener('pointermove', onCursor);
+      window.visualViewport?.removeEventListener('resize', onPinch);
+      window.clearTimeout(pinchTimer);
       document.removeEventListener('pointerleave', onCursorGone);
       replaced.forEach((m) => m.dispose());
       Object.values(shades).forEach((m) => m.dispose());

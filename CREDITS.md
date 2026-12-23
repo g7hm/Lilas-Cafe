@@ -41,8 +41,11 @@ Real 3D models from Sketchfab under **CC BY 4.0** (https://creativecommons.org/l
 downloaded through the Objaverse mirror (https://huggingface.co/datasets/allenai/objaverse).
 They were changed: prepared in Blender with `scripts/blender/prep_cake.py` and
 `scripts/blender/prep_piece.py` (parts joined and renamed, plate and loose cherries removed,
-decimated, recentred and rescaled), then compressed with gltf-transform (`optimize --compress
-meshopt --palette false`, the cake also with `--simplify-error 0.0006`). The cake's colours and
+decimated, recentred and rescaled), the cake thinned with gltf-transform (`optimize --compress false
+--palette false --simplify-error 0.0006`), then shaded with `scripts/blender/bake_ao.py` (ambient
+occlusion in vertex colours; reach 0.12 for the cake with `table cover=0.008 trim=-0.018`, which
+also rebuilds its sponge wall and trims torn frosting; 0.25 for the cherry, 0.2 for the raspberry;
+not the rose), and compressed (`optimize --compress meshopt --palette false --simplify false`). The cake's colours and
 the raspberry's surface are the site's own materials (`src/lib/pastry/scene.ts`).
 
 | File | Subject | Source |

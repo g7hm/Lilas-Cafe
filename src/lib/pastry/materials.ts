@@ -45,6 +45,78 @@ function addScatter(material: THREE.MeshPhysicalMaterial, tint: number, wrap = 0
   return material;
 }
 
+type FoodSurface = {
+  /** grains per model unit (a model's longest side is 1) */
+  grain: number;
+  /** how far the grain tips the surface, 0 to 1 */
+  depth: number;
+  /** how far the colour drifts from place to place, 0 to 1 */
+  mottle: number;
+  /** what baked shade does to red, green and blue: a lower power keeps more of that colour in the dark */
+  shade: [number, number, number];
+};
+
+/**
+ * What a prepared model lacks to read as food: its baked occlusion (vertex colours,
+ * scripts/blender/bake_ao.py), a fine grain and uneven colour. The noise is read off the model's
+ * own coordinates, since the cake has no UVs, and fades out before it is finer than a pixel.
+ */
+export function addFoodSurface(material: THREE.MeshPhysicalMaterial, o: FoodSurface) {
+  material.vertexColors = true;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.foodGrain = { value: new THREE.Vector3(o.grain, o.depth, o.mottle) };
+    shader.uniforms.foodShade = { value: new THREE.Vector3(...o.shade) };
+    shader.vertexShader =
+      'varying vec3 vFood;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFood = position;');
+    shader.fragmentShader =
+      `uniform mat3 normalMatrix;
+uniform vec3 foodGrain;
+uniform vec3 foodShade;
+varying vec3 vFood;
+float foodHash( vec3 p ) {
+	p = fract( p * 0.3183099 + 0.1 );
+	p *= 17.0;
+	return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) );
+}
+// value noise in x, its gradient in yzw
+vec4 foodNoise( vec3 x ) {
+	vec3 i = floor( x ), w = fract( x );
+	vec3 u = w * w * ( 3.0 - 2.0 * w ), du = 6.0 * w * ( 1.0 - w );
+	float a = foodHash( i ), b = foodHash( i + vec3( 1, 0, 0 ) ), c = foodHash( i + vec3( 0, 1, 0 ) ), d = foodHash( i + vec3( 1, 1, 0 ) );
+	float e = foodHash( i + vec3( 0, 0, 1 ) ), f = foodHash( i + vec3( 1, 0, 1 ) ), g = foodHash( i + vec3( 0, 1, 1 ) ), h = foodHash( i + vec3( 1, 1, 1 ) );
+	float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + g, k6 = a - b - e + f, k7 = -a + b + c - d + e - f - g + h;
+	return vec4(
+		a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z,
+		du * vec3( k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y ) );
+}
+` +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `// shade is baked for the outside; the underside of a thin frill gets an even one
+	float foodAO = gl_FrontFacing ? vColor.r : 0.5;
+	vec4 fineGrain = foodNoise( vFood * foodGrain.x );
+	vec4 broadGrain = foodNoise( vFood * foodGrain.x * 0.37 + 7.3 );
+	float drift = foodNoise( vFood * 9.0 + 3.1 ).x - 0.5;
+	float pixel = length( fwidth( vFood ) ) * foodGrain.x;
+	diffuseColor.rgb *= pow( vec3( foodAO ), foodShade ) * ( 1.0 + foodGrain.z * ( 1.4 * drift + 0.5 * ( broadGrain.x - 0.5 ) ) );`,
+        )
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor *= 1.0 + 0.5 * foodGrain.z * ( broadGrain.x - 0.5 );')
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+	vec3 tip = fineGrain.yzw * ( 1.0 - smoothstep( 0.35, 1.0, pixel ) ) + broadGrain.yzw * ( 1.0 - smoothstep( 0.35, 1.0, pixel * 0.37 ) );
+	normal = normalize( normal - foodGrain.y * length( tip ) * normalize( normalMatrix * tip + 1e-5 ) );`,
+        )
+        .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\n\tclearcoatNormal = normal;\n#endif')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= foodAO;')
+        // a groove that sees no sky has no sky to reflect
+        .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.indirectSpecular *= foodAO;');
+  };
+  material.customProgramCacheKey = () => 'food-surface';
+  return material;
+}
+
 /**
  * Shared geometry + physically based materials. Keeping one kit per scene
  * lets every macaron reuse the same buffers and textures and makes disposal
