@@ -5,7 +5,7 @@ import { useSiteAnimations } from './hooks/useSiteAnimations';
 import { Nav } from './components/Nav';
 import { Hero } from './components/Hero';
 import { MenuSection } from './components/MenuSection';
-import { Footer, Marquee, Philosophy, Specials, Story, Visit } from './components/Sections';
+import { Footer, Philosophy, Specials, Story, Visit } from './components/Sections';
 import { Space } from './components/Space';
 import { Journal } from './components/Journal';
 import { ReservationModal } from './components/ReservationModal';
@@ -85,7 +85,6 @@ export default function App() {
 
       <main id="main">
         <Hero onReserve={openReserve} onReady={() => setHeroReady(true)} />
-        <Marquee />
         <Story />
         <MenuSection onReserve={openReserve} />
         <Specials onReserve={openReserve} />

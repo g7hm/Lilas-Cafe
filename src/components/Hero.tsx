@@ -198,7 +198,7 @@ export function Hero({ onReserve, onReady }: HeroProps) {
         });
       }
 
-      /* ---------- scroll transformation into the marquee ---------- */
+      /* ---------- scroll transformation out of the hero ---------- */
       const exit = gsap.timeline({
         defaults: { ease: 'none' },
         scrollTrigger: {

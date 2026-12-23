@@ -13,49 +13,6 @@ import {
 } from './Icons';
 
 /* ------------------------------------------------------------------ */
-/*  Marquee ribbon                                                     */
-/* ------------------------------------------------------------------ */
-
-const MARQUEE_ITEMS = [
-  'Lilac Mist Lattes',
-  'Croissants at 8am',
-  'Violet Crème Brûlée',
-  'Slow mornings',
-  'Lavender honey cake',
-  'Blossom overhead',
-  'Notting Hill, W11',
-  'Poured with love',
-  'Violet Matcha',
-  'Rose petal jam',
-  'Lilac macarons',
-  'A seat by the window',
-];
-
-export function Marquee() {
-  const group = (hidden: boolean) => (
-    <div className="marquee__group" aria-hidden={hidden || undefined}>
-      {MARQUEE_ITEMS.map((item) => (
-        <span className="marquee__item" key={item}>
-          {item}
-          <FlowerMark petals={6} />
-        </span>
-      ))}
-    </div>
-  );
-
-  return (
-    <div className="marquee-wrap">
-      <div className="marquee" aria-label="Lilac Mist Lattes · Croissants at 8am · Violet Crème Brûlée · Slow mornings">
-        <div className="marquee__track">
-          {group(false)}
-          {group(true)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /*  Brand story                                                        */
 /* ------------------------------------------------------------------ */
 

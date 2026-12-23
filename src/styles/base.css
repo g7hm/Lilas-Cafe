@@ -519,12 +519,6 @@ p {
   }
 }
 
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 @keyframes backdrop-in {
   from {
     opacity: 0;
@@ -596,15 +590,10 @@ p {
     scroll-behavior: auto !important;
   }
 
-  .marquee__track,
   .seal__spin,
   .map-route,
   .map-pin__pulse,
   .hero__scroll-line::after {
     animation: none !important;
-  }
-
-  .marquee {
-    overflow-x: auto;
   }
 }

@@ -293,60 +293,6 @@
 }
 
 /* ================================================================== */
-/*  Marquee ribbon                                                     */
-/* ================================================================== */
-
-.marquee-wrap {
-  position: relative;
-  z-index: 2;
-  background: var(--deep-plum);
-  color: var(--on-dark);
-}
-
-.marquee {
-  overflow: hidden;
-  padding: clamp(0.95rem, 1.5vw, 1.3rem) 0;
-  border-block: 1px solid var(--line-on-dark-soft);
-}
-
-.marquee__track {
-  display: flex;
-  width: max-content;
-  animation: marquee 46s linear infinite;
-  will-change: transform;
-}
-
-.marquee:hover .marquee__track {
-  animation-play-state: paused;
-}
-
-.marquee__group {
-  display: flex;
-  align-items: center;
-  flex: none;
-}
-
-.marquee__item {
-  display: inline-flex;
-  align-items: center;
-  gap: clamp(1.4rem, 2.6vw, 2.6rem);
-  padding-right: clamp(1.4rem, 2.6vw, 2.6rem);
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: clamp(1.35rem, 2.3vw, 2.1rem);
-  line-height: 1.15;
-  white-space: nowrap;
-  color: var(--on-dark);
-}
-
-.marquee__item svg {
-  width: clamp(16px, 1.5vw, 22px);
-  height: clamp(16px, 1.5vw, 22px);
-  color: var(--blush);
-  transform: rotate(10deg);
-}
-
-/* ================================================================== */
 /*  Story                                                              */
 /* ================================================================== */
 
