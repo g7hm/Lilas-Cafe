@@ -54,7 +54,7 @@ export function initSmoothScroll(): () => void {
   if (window.matchMedia('(pointer: fine) and (min-width: 900px)').matches) {
     snap = new Snap(instance, {
       type: 'proximity',
-      distanceThreshold: '22%',
+      distanceThreshold: '30%',
       debounce: 420,
       duration: 1.1,
       easing: anchorEasing,
