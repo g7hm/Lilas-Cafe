@@ -1,5 +1,4 @@
-import Lenis from 'lenis';
-import Snap from 'lenis/snap';
+import Lenis, { type VirtualScrollData } from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -10,6 +9,46 @@ let lockCount = 0;
 let destroySmoothScroll: (() => void) | null = null;
 
 const anchorEasing = (t: number) => 1 - Math.pow(1 - t, 4);
+const STEP_DURATION = 1;
+const STOP_SECTIONS = '#top, #story, #menu, #specials, #philosophy, #space, #journal, #visit';
+
+/**
+ * Scroll positions the desktop stepper rests on: each section's top, extra evenly spaced
+ * stops through a section whose content is taller than the screen, and the page end.
+ */
+export function getStops(): number[] {
+  const vh = window.innerHeight;
+  const navH = document.querySelector('.nav')?.getBoundingClientRect().height ?? 0;
+  const max = document.documentElement.scrollHeight - vh;
+  const stops = [0];
+  for (const section of document.querySelectorAll<HTMLElement>(STOP_SECTIONS)) {
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    stops.push(top);
+    const content = section.querySelector('.container') ?? section;
+    // Rest where the content's last line clears the bottom edge with a little air.
+    const end = content.getBoundingClientRect().bottom + window.scrollY + 24 - vh;
+    const overflow = end - top;
+    if (overflow <= 2) continue;
+    const n = Math.ceil(overflow / (vh - navH));
+    // A small overflow still gets a real step rather than a nudge of a few lines.
+    const step = Math.max(overflow / n, vh * 0.3);
+    for (let k = 1; k <= n; k++) stops.push(top + step * k);
+  }
+  stops.push(max);
+  const sorted = [...new Set(stops.map((s) => Math.round(Math.min(max, Math.max(0, s)))))].sort(
+    (a, b) => a - b,
+  );
+  // Fold slivers into their neighbour so no gesture moves the page by only a few lines.
+  const out: number[] = [];
+  for (const s of sorted) {
+    if (out.length && s - out[out.length - 1] < vh * 0.3) {
+      if (s !== max) continue;
+      out.pop();
+    }
+    out.push(s);
+  }
+  return out;
+}
 
 export function prefersReducedMotion(): boolean {
   return (
@@ -26,17 +65,23 @@ export function initSmoothScroll(): () => void {
   // development StrictMode mount / cleanup cycle.
   destroySmoothScroll?.();
 
+  // Desktop pointers step one stop per gesture; touch keeps its native momentum.
+  const stepping = window.matchMedia('(pointer: fine) and (min-width: 900px)').matches;
+  let stepper: ((data: VirtualScrollData) => boolean) | null = null;
+
   const instance = new Lenis({
     lerp: 0.085,
     smoothWheel: true,
     wheelMultiplier: 0.9,
     touchMultiplier: 1,
     anchors: {
-      offset: -64,
+      offset: 0,
       duration: 1.05,
       easing: anchorEasing,
     },
     respectReducedMotion: true,
+    smoothKeyboard: stepping,
+    virtualScroll: (data) => stepper?.(data) ?? true,
   });
   lenis = instance;
 
@@ -48,31 +93,39 @@ export function initSmoothScroll(): () => void {
   gsap.ticker.add(tick);
   gsap.ticker.lagSmoothing(0);
 
-  // Soft settle onto major sections: proximity only, so tall sections scroll
-  // freely; desktop pointers only, since touch keeps its native momentum.
-  let snap: Snap | null = null;
-  if (window.matchMedia('(pointer: fine) and (min-width: 900px)').matches) {
-    snap = new Snap(instance, {
-      type: 'proximity',
-      distanceThreshold: '30%',
-      debounce: 420,
-      duration: 1.1,
-      easing: anchorEasing,
-    });
-    const sections = document.querySelectorAll<HTMLElement>(
-      '#top, #story, #menu, #specials, #philosophy, #space, #journal, #visit',
-    );
-    snap.addElements([...sections], { align: 'start' });
-    // The page end is a resting point too, so the footer is never pulled away.
-    const footer = document.querySelector<HTMLElement>('footer');
-    if (footer) snap.addElement(footer, { align: 'end' });
+  if (stepping) {
+    let busyUntil = 0;
+    let lastWheel = 0;
+    stepper = ({ deltaY, event }) => {
+      if (instance.isStopped || event.ctrlKey) return true;
+      const isWheel = event.type === 'wheel';
+      if (!isWheel && event.type !== 'keydown') return true;
+      event.preventDefault();
+      const now = performance.now();
+      // A gesture's inertia tail keeps arriving after the move: only a pause starts a new step.
+      const fresh = !isWheel || now - lastWheel > 200;
+      if (isWheel) lastWheel = now;
+      if (!fresh || now < busyUntil || deltaY === 0) return false;
+
+      const stops = getStops();
+      const key = isWheel ? '' : (event as KeyboardEvent).key;
+      const y = instance.scroll;
+      const target =
+        key === 'Home' ? stops[0]
+        : key === 'End' ? stops[stops.length - 1]
+        : deltaY > 0 ? stops.find((s) => s > y + 2)
+        : [...stops].reverse().find((s) => s < y - 2);
+      if (target === undefined) return false;
+      busyUntil = now + STEP_DURATION * 1000;
+      instance.scrollTo(target, { duration: STEP_DURATION, easing: anchorEasing, lock: true });
+      return false;
+    };
   }
 
   let destroyed = false;
   const cleanup = () => {
     if (destroyed) return;
     destroyed = true;
-    snap?.destroy();
     gsap.ticker.remove(tick);
     instance.off('scroll', ScrollTrigger.update);
     instance.destroy();
@@ -92,7 +145,7 @@ export function initSmoothScroll(): () => void {
 }
 
 /** Smooth-scrolls to an element id. Works with or without Lenis. */
-export function scrollToId(id: string, offset = -64): void {
+export function scrollToId(id: string, offset = 0): void {
   const target = document.getElementById(id);
   if (!target) return;
 
