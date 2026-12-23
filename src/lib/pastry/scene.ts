@@ -45,6 +45,8 @@ type Floater = {
   phase: number;
   sway: number;
   depth: number;
+  /** entrance offset, added on top of the resting pose and tweened to zero by intro() */
+  enter: { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number };
 };
 
 type FloaterOptions = {
@@ -248,6 +250,8 @@ export function createPastryScene(
   /* ---------------- floating pâtisserie ---------------- */
   const floaters: Floater[] = [];
 
+  const motion = { parallax: 1 };
+
   const addFloater = (object: THREE.Object3D, o: FloaterOptions) => {
     const outer = new THREE.Group();
     const rot = o.rot ?? [0, 0, 0];
@@ -269,6 +273,7 @@ export function createPastryScene(
       phase: o.phase ?? 0,
       sway: o.sway ?? 0.05,
       depth: o.depth ?? 0.1,
+      enter: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 },
     });
     return outer;
   };
@@ -535,16 +540,22 @@ export function createPastryScene(
     timer.update();
     const t = timer.getElapsed();
 
-    root.rotation.y = BASE_RY + px * 0.17 + Math.sin(t * 0.28) * 0.022;
-    root.rotation.x = py * 0.11;
+    // the pointer parallax eases in as the entrance settles, so nothing jumps when it takes over
+    const ppx = px * motion.parallax;
+    const ppy = py * motion.parallax;
+    root.rotation.y = BASE_RY + ppx * 0.17 + Math.sin(t * 0.28) * 0.022;
+    root.rotation.x = ppy * 0.11;
     root.position.y = -scrollP * 0.28;
 
     for (const f of floaters) {
-      f.outer.position.y = f.baseY + Math.sin(t * f.speed + f.phase) * f.bob;
-      f.outer.position.x = f.baseX + Math.sin(t * 0.3 + f.phase * 1.7) * 0.045 + px * f.depth;
-      f.outer.rotation.z = f.baseRZ + Math.sin(t * f.speed * 0.72 + f.phase) * f.sway;
-      f.outer.rotation.y = f.baseRY + Math.sin(t * 0.34 + f.phase * 0.6) * 0.1 + px * 0.16;
-      f.outer.rotation.x = f.baseRX + Math.sin(t * 0.43 + f.phase) * 0.055 + py * 0.07;
+      const e = f.enter;
+      f.outer.position.y = f.baseY + Math.sin(t * f.speed + f.phase) * f.bob + e.y;
+      f.outer.position.x = f.baseX + Math.sin(t * 0.3 + f.phase * 1.7) * 0.045 + ppx * f.depth + e.x;
+      f.outer.position.z = f.baseZ + e.z;
+      f.outer.rotation.z = f.baseRZ + Math.sin(t * f.speed * 0.72 + f.phase) * f.sway + e.rz;
+      f.outer.rotation.y = f.baseRY + Math.sin(t * 0.34 + f.phase * 0.6) * 0.1 + ppx * 0.16 + e.ry;
+      f.outer.rotation.x = f.baseRX + Math.sin(t * 0.43 + f.phase) * 0.055 + ppy * 0.07 + e.rx;
+      f.outer.scale.setScalar(e.s);
     }
     dust.rotation.y = Math.sin(t * 0.12) * 0.05;
 
@@ -575,25 +586,59 @@ export function createPastryScene(
     renderFrameStatic();
   };
 
+  /**
+   * The cinematic arrival. Everything starts deeper in the scene, smaller and off its mark, and
+   * glides toward the viewer on its own curved path (x, y and z on different eases, so the path
+   * bends), turning a little as it comes and decelerating into its exact resting pose; only the
+   * entrance offsets are tweened, so the final composition is untouched. The cake lands first
+   * and heaviest; the floaters follow in an order and pace of their own.
+   */
   const intro = () => {
-    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    const tl = gsap.timeline();
     if (reducedMotion) return tl;
-    gsap.set(stage.scale, { x: 0.64, y: 0.64, z: 0.64 });
-    gsap.set(stage.position, { y: -0.32 });
-    gsap.set(stage.rotation, { y: 0.34, z: -0.07 });
-    const outers = floaters.map((f) => f.outer);
-    gsap.set(outers.map((o) => o.scale), { x: 0.001, y: 0.001, z: 0.001 });
-    gsap.set(cake.scale, { x: 0.55, y: 0.55, z: 0.55 });
+    const rnd = mulberry32(2021);
 
-    tl.to(stage.scale, { x: 1, y: 1, z: 1, duration: 1.7 }, 0)
-      .to(stage.position, { y: 0, duration: 1.5 }, 0)
-      .to(stage.rotation, { y: 0, z: 0, duration: 1.7 }, 0)
-      .to(cake.scale, { x: CAKE_SCALE, y: CAKE_SCALE, z: CAKE_SCALE, duration: 1.25, ease: 'back.out(1.35)' }, 0.16)
-      .to(
-        outers.map((o) => o.scale),
-        { x: 1, y: 1, z: 1, duration: 0.85, ease: 'back.out(1.7)', stagger: 0.075 },
-        0.5,
-      );
+    // a slow dolly of the whole set (it carries the dust), not a zoom
+    gsap.set(stage.position, { z: -1.6, y: -0.16 });
+    gsap.set(stage.rotation, { y: 0.16 });
+    tl.to(stage.position, { z: 0, duration: 3.6, ease: 'power2.out' }, 0)
+      .to(stage.position, { y: 0, duration: 2.6, ease: 'power2.out' }, 0)
+      .to(stage.rotation, { y: 0, duration: 3.4, ease: 'power3.out' }, 0);
+
+    // the cake: the main arrival, from deep and low, turning a quarter-step into place
+    const cakeRest = { y: cake.position.y, z: cake.position.z, ry: cake.rotation.y };
+    gsap.set(cake.position, { z: cakeRest.z - 4.2, y: cakeRest.y - 0.5 });
+    gsap.set(cake.rotation, { y: cakeRest.ry - 0.55 });
+    gsap.set(cake.scale, { x: CAKE_SCALE * 0.74, y: CAKE_SCALE * 0.74, z: CAKE_SCALE * 0.74 });
+    tl.to(cake.position, { z: cakeRest.z, duration: 2.9, ease: 'power3.out' }, 0.05)
+      .to(cake.position, { y: cakeRest.y, duration: 2.5, ease: 'power2.out' }, 0.05)
+      .to(cake.rotation, { y: cakeRest.ry, duration: 3.2, ease: 'power3.out' }, 0.05)
+      .to(cake.scale, { x: CAKE_SCALE, y: CAKE_SCALE, z: CAKE_SCALE, duration: 2.8, ease: 'power3.out' }, 0.05);
+
+    // floaters: farther back and pushed outward from where they rest, each on its own beat
+    floaters.forEach((f, i) => {
+      const out = Math.hypot(f.baseX, f.baseY) || 1;
+      const push = 0.45 + rnd() * 0.4;
+      const e = f.enter;
+      e.x = (f.baseX / out) * push + (rnd() - 0.5) * 0.3;
+      e.y = (f.baseY / out) * push * 0.7 - 0.25 - rnd() * 0.25;
+      e.z = -(3.4 + rnd() * 2.2);
+      e.rx = (rnd() - 0.5) * 0.7;
+      e.ry = (rnd() - 0.5) * 0.9;
+      e.rz = (rnd() - 0.5) * 0.5;
+      e.s = 0.45 + rnd() * 0.2;
+      // nearer pieces (larger baseZ) arrive later, the way a camera pass reveals depth
+      const at = 0.3 + i * 0.08 + Math.max(0, f.baseZ) * 0.14 + rnd() * 0.2;
+      const dur = 2.3 + rnd() * 0.8;
+      tl.to(e, { z: 0, s: 1, duration: dur, ease: 'power3.out' }, at)
+        .to(e, { x: 0, duration: dur * 0.9, ease: 'power3.out' }, at)
+        .to(e, { y: 0, duration: dur * 1.05, ease: 'power2.out' }, at)
+        .to(e, { rx: 0, ry: 0, rz: 0, duration: dur * 1.1, ease: 'power3.out' }, at);
+    });
+
+    // hand the scene to the pointer once the last piece is nearly home
+    motion.parallax = 0;
+    tl.to(motion, { parallax: 1, duration: 1.4, ease: 'sine.inOut' }, '-=1.6');
     return tl;
   };
 

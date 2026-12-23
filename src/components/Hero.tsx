@@ -58,7 +58,15 @@ export function Hero({ onReserve, onReady }: HeroProps) {
         return;
       }
 
-      sceneIntro.delay(0.16);
+      const cleanups: Array<() => void> = [];
+
+      // hold the 3D entrance until the loader starts lifting
+      sceneIntro.pause();
+      const playScene = () => sceneIntro.play();
+      if (document.getElementById('site-loader')) {
+        window.addEventListener('lilas:reveal', playScene, { once: true });
+        cleanups.push(() => window.removeEventListener('lilas:reveal', playScene));
+      } else playScene();
 
       /* ---------- editorial entrance timeline ---------- */
       const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
@@ -113,7 +121,6 @@ export function Hero({ onReserve, onReady }: HeroProps) {
         );
 
       /* ---------- pointer parallax: drives --mx / --my on the hero ---------- */
-      const cleanups: Array<() => void> = [];
       const finePointer = window.matchMedia('(pointer: fine)').matches;
 
       if (finePointer) {

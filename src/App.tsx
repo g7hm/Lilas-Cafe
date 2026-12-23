@@ -47,12 +47,15 @@ export default function App() {
     const loader = document.getElementById('site-loader');
     if (!loader) {
       document.body.removeAttribute('aria-busy');
+      window.dispatchEvent(new Event('lilas:reveal'));
       return;
     }
 
     const minimumHold = Math.max(0, 720 - (performance.now() - loaderStartedAt.current));
     let tween: gsap.core.Tween | undefined;
     const timer = window.setTimeout(() => {
+      // the hero's 3D entrance plays as the curtain lifts, not behind it
+      window.dispatchEvent(new Event('lilas:reveal'));
       tween = gsap.to(loader, {
         autoAlpha: 0,
         duration: prefersReducedMotion() ? 0.01 : 0.72,
