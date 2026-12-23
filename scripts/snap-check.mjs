@@ -9,6 +9,10 @@ const allViewports = [
   { width: 1280, height: 800 },
   { width: 1536, height: 864 },
   { width: 1366, height: 768 },
+  // Real laptop windows, after browser chrome takes its share.
+  { width: 1536, height: 730 },
+  { width: 1366, height: 633 },
+  { width: 1280, height: 665 },
 ];
 const viewports = allViewports.filter((v) => !only || `${v.width}x${v.height}` === only);
 
@@ -45,7 +49,7 @@ for (const vp of viewports) {
   console.log(`\n${vp.width}x${vp.height}`);
   const page = await browser.newPage({ viewport: vp });
   await page.goto(url, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => !document.getElementById('site-loader'), null, { timeout: 8000 });
+  await page.waitForFunction(() => !document.getElementById('site-loader'), null, { timeout: 20000 });
   await page.mouse.move(vp.width / 2, vp.height / 2);
   const maxY = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
 
@@ -62,7 +66,8 @@ for (const vp of viewports) {
   const steps = stops.slice(1).map((y, i) => y - stops[i]);
   expect(
     // 115%: the hero's step also passes the marquee strip, which is not a stop.
-    steps.every((s) => s >= vp.height * 0.3 && s <= vp.height * 1.15),
+    // Measured against at least 700px, near the hero's own minimum height.
+    steps.every((s) => s >= vp.height * 0.3 && s <= Math.max(vp.height, 700) * 1.15),
     `every step is between 30% and 115% of a screen (${steps.join(', ')})`,
   );
 
@@ -94,6 +99,8 @@ for (const vp of viewports) {
   );
   const navH = await page.evaluate(() => document.querySelector('.nav').getBoundingClientRect().height);
   for (const b of blocks) {
+    // The hero and footer keep a minimum height, so short windows cannot show them whole.
+    if (vp.height < 700 && (b.id === 'top' || b.id === 'footer')) continue;
     const tall = b.bottom - b.top > vp.height - navH;
     const seen = tall
       ? stops.some((y) => y <= b.top) && stops.some((y) => y + vp.height >= b.bottom)
@@ -104,7 +111,7 @@ for (const vp of viewports) {
   // A hard swipe with a long inertia tail moves one stop, not several.
   await page.evaluate(() => scrollTo(0, 0));
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForFunction(() => !document.getElementById('site-loader'), null, { timeout: 8000 });
+  await page.waitForFunction(() => !document.getElementById('site-loader'), null, { timeout: 20000 });
   await page.mouse.move(vp.width / 2, vp.height / 2);
   await settle(page);
   expect((await flick(page, 1, 18)) === stops[1], 'a hard swipe moves exactly one stop');

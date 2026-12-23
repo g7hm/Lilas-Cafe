@@ -14,7 +14,7 @@ export function useSiteAnimations() {
     // Desktop sections are one screen each (styles/screens.css): a section's reveals play as one
     // staggered build when it arrives, as a slide would, instead of waiting for each element to
     // cross a line near the bottom edge that bottom-row content never reaches.
-    const screens = window.matchMedia('(min-width: 900px) and (min-height: 600px)').matches;
+    const screens = window.matchMedia('(min-width: 900px) and (min-height: 580px)').matches;
     const builds = new Map<Element, number>();
     const buildStep = (element: HTMLElement) => {
       const scope = element.closest('main > section, footer');
