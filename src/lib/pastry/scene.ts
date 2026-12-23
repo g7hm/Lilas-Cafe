@@ -6,6 +6,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import wordmarkGlyphs from './wordmark-glyphs.json';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { addFoodSurface, createPastryKit } from './materials';
+import { createFoodMaps } from './food-maps';
+import { ballsFrom, place, separate, solid, type Solid } from './clearance';
 import { buildPetal } from './builders';
 import { mulberry32 } from './shapes';
 
@@ -46,6 +48,8 @@ type Floater = {
   sway: number;
   depth: number;
   spin: number;
+  /** moved this far to keep clear of the other pieces */
+  aside: THREE.Vector3;
   /** entrance offset, added on top of the resting pose and tweened to zero by intro() */
   enter: { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number };
 };
@@ -67,6 +71,10 @@ type Drifter = {
   rise: number;
   crossing: number;
   z: number;
+  /** how far it has let go of its place in the hero: 0 at rest, 1 on the breeze */
+  loose: number;
+  /** how far it is held on its own side of the type and the cake while it passes them, 0 to 1 */
+  held: number;
   /** drawn on the page layer this frame, past the hero's edges */
   out: boolean;
   /** shied away from the pointer: a screen offset and a whirl, each on a soft spring home */
@@ -185,7 +193,9 @@ export function createPastryScene(
   // variance shadows blur into the wide penumbra of a big softbox
   renderer.shadowMap.type = THREE.VSMShadowMap;
 
-  const kit = createPastryKit();
+  const narrow = window.innerWidth < 760;
+  const food = createFoodMaps(renderer, narrow ? 512 : 1024);
+  const kit = createPastryKit(food);
   const scene = new THREE.Scene();
   // The generated softbox studio lights the first frame; a photographed studio (CC0, Poly Haven
   // studio_small_08) replaces it once loaded, for real reflections in the glaze and the shells.
@@ -257,7 +267,9 @@ export function createPastryScene(
     body: new THREE.MeshPhysicalMaterial({ color: 0xf5d3db, ...frosting }),
     shell: new THREE.MeshPhysicalMaterial({ color: 0xfff4ec, ...frosting, side: THREE.DoubleSide }),
     piping: new THREE.MeshPhysicalMaterial({ color: 0x9fc4a6, ...frosting, roughness: 0.5 }),
-    cherry: new THREE.MeshPhysicalMaterial({ color: 0x9c0b26, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    // a cherry is waxed, not lacquered: the skin itself is satin under one thin, smeared gloss
+    cherry: new THREE.MeshPhysicalMaterial({ color: 0x9c0b26, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.07 }),
+    'cherry/cherry': new THREE.MeshPhysicalMaterial({ color: 0x9c0b26, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.07 }),
     stem: new THREE.MeshPhysicalMaterial({ color: 0x5f4a2a, roughness: 0.65 }),
     // light scatters inside a raspberry and comes back out crimson: a low emissive stands in for
     // that glow, under a soft pink bloom over the model's own drupelet normals
@@ -275,12 +287,17 @@ export function createPastryScene(
     rose: new THREE.MeshPhysicalMaterial({ color: new THREE.Color().setRGB(1.45, 1.3, 1.4), roughness: 0.6, sheen: 0.8, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xffd0de), side: THREE.DoubleSide }),
   };
   // shade in cream stays warm, in pistachio green, in fruit a deep red
-  addFoodSurface(shades.body, { grain: 170, depth: 0.05, mottle: 0.04, shade: [0.4, 0.62, 0.52] });
-  addFoodSurface(shades.shell, { grain: 170, depth: 0.1, mottle: 0.08, shade: [0.45, 0.62, 0.62] });
-  addFoodSurface(shades.piping, { grain: 190, depth: 0.1, mottle: 0.12, shade: [0.72, 0.5, 0.66] });
-  addFoodSurface(shades.cherry, { grain: 16, depth: 0.03, mottle: 0.5, shade: [0.8, 1.3, 1.2] });
-  addFoodSurface(shades.stem, { grain: 60, depth: 0.12, mottle: 0.5, shade: [0.7, 0.8, 0.9] });
-  addFoodSurface(shades.raspberry, { grain: 45, depth: 0.05, mottle: 0.35, shade: [0.6, 1.2, 1] });
+  const cream = { map: food.cream, mark: [0.9, 0.83, 0.8] as [number, number, number], markRough: 0.15 };
+  addFoodSurface(shades.body, { ...cream, tiles: 3.2, depth: 0.36, mark: [0.95, 0.86, 0.87], mottle: 0.07, scatter: 0xffb3a8, wrap: 0.35, shade: [0.4, 0.62, 0.52] });
+  addFoodSurface(shades.shell, { ...cream, tiles: 4.4, depth: 0.5, mottle: 0.07, scatter: 0xffd2b0, wrap: 0.4, shade: [0.45, 0.62, 0.62] });
+  addFoodSurface(shades.piping, { ...cream, tiles: 5.2, depth: 0.5, mark: [0.84, 0.9, 0.82], mottle: 0.13, scatter: 0xc4e6a0, wrap: 0.35, shade: [0.72, 0.5, 0.66] });
+  const skin = { map: food.skin, mark: [1.5, 3.2, 2.2] as [number, number, number], markRough: 0.18, depth: 1, mottle: 0.75, smear: 0.16, scatter: 0xff2a3c, wrap: 0.25, shade: [0.8, 1.3, 1.2] as [number, number, number] };
+  // the loose cherry's file is one cherry tall, the cake's a whole cake wide: same skin, two scales
+  addFoodSurface(shades.cherry, { ...skin, tiles: 4.6, patches: 11 });
+  addFoodSurface(shades['cherry/cherry'], { ...skin, tiles: 1.5, patches: 3.6 });
+  addFoodSurface(shades.stem, { map: food.petal, tiles: 7, depth: 2.5, mark: [0.6, 0.6, 0.55], mottle: 0.6, patches: 24, shade: [0.7, 0.8, 0.9] });
+  addFoodSurface(shades.raspberry, { map: food.berry, tiles: 2.6, depth: 0.85, mark: [1.12, 1.9, 1.6], markRough: 0.3, mottle: 0.45, patches: 7, scatter: 0xff3a4c, wrap: 0.3, shade: [0.6, 1.2, 1] });
+  addFoodSurface(shades.rose, { map: food.petal, along: true, tiles: 2.2, depth: 1.1, mark: [0.96, 0.87, 0.91], markRough: 0.05, mottle: 0.1, patches: 6, scatter: 0xff7f9c, wrap: 0.35 });
   const replaced = new Set<THREE.Material>();
   const loading: Promise<unknown>[] = [];
   /**
@@ -298,7 +315,7 @@ export function createPastryScene(
           const mesh = o as THREE.Mesh;
           if (!mesh.isMesh) return;
           const own = mesh.material as THREE.MeshStandardMaterial;
-          const shade = shades[own.name];
+          const shade = shades[`${name}/${own.name}`] ?? shades[own.name];
           if (shade) {
             for (const slot of ['map', 'normalMap', 'roughnessMap'] as const)
               if (own[slot] && !shade[slot]) {
@@ -310,6 +327,7 @@ export function createPastryScene(
           }
           mesh.castShadow = mesh.receiveShadow = shadows;
         });
+
         if (fit === 'sphere') {
           piece.updateMatrixWorld(true);
           const sphere = new THREE.Box3().setFromObject(piece).getBoundingSphere(new THREE.Sphere());
@@ -337,7 +355,6 @@ export function createPastryScene(
   key.position.set(-1.9, 7.4, 4.0);
   key.target.position.set(0, 0.1, 0);
   key.castShadow = true;
-  const narrow = typeof window !== 'undefined' && window.innerWidth < 760;
   key.shadow.mapSize.set(narrow ? 1024 : 2048, narrow ? 1024 : 2048);
   key.shadow.camera.left = -2.8;
   key.shadow.camera.right = 2.8;
@@ -437,6 +454,7 @@ export function createPastryScene(
       sway: o.sway ?? 0.05,
       depth: o.depth ?? 0.1,
       spin: o.spin ?? 0,
+      aside: new THREE.Vector3(),
       enter: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 },
     });
     return outer;
@@ -487,7 +505,8 @@ export function createPastryScene(
   const petals: Array<{ pos: [number, number, number]; rot: [number, number, number]; s: number; deep?: boolean; phase?: number }> = [
     { pos: [-1.96, 0.98, 0.85], rot: [0.9, 0.8, 0.3], s: 0.42, deep: true, phase: 0.2 },
     { pos: [-0.76, 2.32, 0.3], rot: [-0.5, 2.1, 0.7], s: 0.36, phase: 1.1 },
-    { pos: [1.72, 0.2, 0.55], rot: [1.2, 3.6, 0.4], s: 0.4, deep: true, phase: 2.0 },
+    // tucked behind its raspberry
+    { pos: [1.72, 0.2, -0.05], rot: [1.2, 3.6, 0.4], s: 0.4, deep: true, phase: 2.0 },
     // in front of the wordmark, over the foot of the A
     { pos: [0.05, -1.12, 2.3], rot: [0.4, 5.1, 0.5], s: 0.3, phase: 3.3 },
     { pos: [-1.28, -1.08, 0.6], rot: [1.1, 2.6, 0.3], s: 0.3, deep: true, phase: 4.1 },
@@ -496,6 +515,33 @@ export function createPastryScene(
   ];
   const drifters: Drifter[] = [];
   const breezeRnd = mulberry32(419);
+  const letDrift = (size: number, side: number, i: number, phase: number) => {
+    drifters.push({
+      floater: floaters[floaters.length - 1],
+      size,
+      s: 0,
+      v: 0,
+      u: 0,
+      phase,
+      release: 0.02 + breezeRnd() * 0.28,
+      inertia: 1.7 + breezeRnd() * 1.5,
+      side,
+      // spread down the fall, so only two or three are in view at once
+      y: 0.1 + ((i * 3) % 7) * 0.29,
+      rise: 0.32 + breezeRnd() * 0.12,
+      crossing: 0.34 + breezeRnd() * 0.4,
+      z: -9 + breezeRnd() * 6.5,
+      loose: 0,
+      held: 0,
+      out: false,
+      ox: 0,
+      oy: 0,
+      ovx: 0,
+      ovy: 0,
+      whirl: 0,
+      whirlV: 0,
+    });
+  };
   petals.forEach((p, i) => {
     addFloater(buildPetal(kit, p.deep ? 'deep' : 'blush'), {
       pos: p.pos,
@@ -507,29 +553,7 @@ export function createPastryScene(
       sway: 0.16,
       depth: 0.18 + (i % 3) * 0.05,
     });
-    drifters.push({
-      floater: floaters[floaters.length - 1],
-      size: p.s,
-      s: 0,
-      v: 0,
-      u: 0,
-      phase: breezeRnd() * Math.PI * 2,
-      release: 0.02 + breezeRnd() * 0.28,
-      inertia: 1.7 + breezeRnd() * 1.5,
-      side: p.pos[0] < 0 ? -1 : 1,
-      // spread down the fall, so only two or three are in view at once
-      y: 0.1 + ((i * 3) % 7) * 0.29,
-      rise: 0.32 + breezeRnd() * 0.12,
-      crossing: 0.34 + breezeRnd() * 0.4,
-      z: -9 + breezeRnd() * 6.5,
-      out: false,
-      ox: 0,
-      oy: 0,
-      ovx: 0,
-      ovy: 0,
-      whirl: 0,
-      whirlV: 0,
-    });
+    letDrift(p.s, p.pos[0] < 0 ? -1 : 1, i, breezeRnd() * Math.PI * 2);
   });
 
   // loose fruit
@@ -554,6 +578,85 @@ export function createPastryScene(
     });
   });
   const counterBerry = floaters.find((f) => f.baseX === -1.98)!;
+
+  // one more petal, across the stem of the first L: it floats, answers the pointer and leaves on the
+  // breeze like the rest, only its place is read off the letter (placeStemPetal)
+  const stemPetal = buildPetal(kit, 'deep');
+  addFloater(stemPetal, { pos: [-2, -0.5, 2.2], rot: [0.75, 0.6, 2.2], bob: 0.05, speed: 1.2, phase: 1.7, sway: 0.16, depth: 0.2 });
+  const stemFloater = floaters[floaters.length - 1];
+  stemFloater.outer.visible = false;
+  letDrift(0.3, -1, 7, 2.6);
+  const stemDrifter = drifters[drifters.length - 1];
+
+  /* ---------------- keeping clear of each other ----------------
+     Every piece bobs, turns and leans by itself, so no arrangement stays clear for long. Each is
+     also a cloud of small balls (clearance.ts); a frame's poses are laid out first, then whatever
+     touches is moved aside, petals before fruit, and never the cake or the letters. */
+  const CLEARANCE = 0.06;
+  const solidOf = new Map<Floater, Solid>();
+  const letterSolids: Solid[] = [];
+  let cakeSolid: Solid | null = null;
+  /** The object's surface as points no farther apart than `step`: a letter's long flat sides have no vertices of their own. */
+  const pointsOf = (object: THREE.Object3D, step: number) => {
+    const points: THREE.Vector3[] = [];
+    object.updateWorldMatrix(true, true);
+    const toLocal = object.matrixWorld.clone().invert();
+    object.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const own = toLocal.clone().multiply(mesh.matrixWorld);
+      const position = mesh.geometry.attributes.position;
+      const index = mesh.geometry.index;
+      const corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      for (let i = 0; i < (index ?? position).count; i += 3) {
+        corner.forEach((c, k) => c.fromBufferAttribute(position, index ? index.getX(i + k) : i + k).applyMatrix4(own));
+        const [a, b, c] = corner;
+        const n = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / step));
+        for (let u = 0; u <= n; u++)
+          for (let v = 0; v <= n - u; v++)
+            points.push(new THREE.Vector3().addScaledVector(a, u / n).addScaledVector(b, v / n).addScaledVector(c, (n - u - v) / n));
+      }
+    });
+    return points;
+  };
+  const addSolid = (object: THREE.Object3D, cell: number, give: number) => {
+    return solid(ballsFrom(pointsOf(object, cell), cell), give);
+  };
+  Promise.allSettled(loading).then(() => {
+    if (disposed) return;
+    cakeSolid = addSolid(cakeModel, 0.045, 0);
+    const petal = new Set(drifters.map((d) => d.floater));
+    for (const f of floaters) {
+      const held = f === gapFloater || f === counterBerry;
+      solidOf.set(f, addSolid(f.outer.children[0], petal.has(f) ? 0.09 : 0.1, petal.has(f) ? 1 : held ? 0 : 0.12));
+    }
+    if (!running) renderFrameStatic();
+  });
+  const toStage = new THREE.Matrix4();
+  const keepClear = (dt: number, passes?: number) => {
+    if (!cakeSolid) return;
+    stage.updateWorldMatrix(true, true);
+    toStage.copy(stage.matrixWorld).invert();
+    cakeSolid.matrix.multiplyMatrices(toStage, cakeModel.matrixWorld);
+    place(cakeSolid);
+    letterSolids.forEach((s, i) => {
+      const letter = word!.letters[i];
+      letter.updateMatrixWorld();
+      s.matrix.multiplyMatrices(toStage, letter.matrixWorld);
+      place(s);
+    });
+    const present = [cakeSolid, ...(wordGroup.visible ? letterSolids : [])];
+    solidOf.forEach((s, f) => {
+      if (!f.outer.visible) return;
+      s.matrix.multiplyMatrices(toStage, f.outer.children[0].matrixWorld);
+      place(s);
+      present.push(s);
+    });
+    separate(present, CLEARANCE, dt, passes);
+    // shown a beat behind the solver, which feels every ball it slides over
+    const ease = dt ? 1 - Math.exp(-32 * dt) : 1;
+    solidOf.forEach((s, f) => f.outer.position.add(f.aside.lerp(s.offset, ease)));
+  };
 
   /* ---------------- camera fit & resize ---------------- */
   const finePointer = window.matchMedia('(pointer: fine)');
@@ -661,6 +764,8 @@ export function createPastryScene(
   const tmpV = new THREE.Vector3();
   const tmpDir = new THREE.Vector3();
   const forward = new THREE.Vector3();
+  const driftAt = new THREE.Vector3();
+  const petalMiddle = new THREE.Vector3();
 
   const drawWord = () => {
     if (!word) return;
@@ -758,32 +863,36 @@ export function createPastryScene(
     outer.children[0].scale.setScalar(worldR / gap.radius);
   };
 
-  /* A rose petal drifting across the stem of the first L, always nearer the camera than the
-     letter's face, so it passes in front of the type and never through it. */
-  const stemPetal = buildPetal(kit, 'deep');
+  /* The petal across the stem of the first L rests nearer the camera than the letter's face, by
+     more than it can reach while it turns, so it passes in front of the type and never through it. */
   stemPetal.geometry.computeBoundingSphere();
+  const stemPetalBall = stemPetal.geometry.boundingSphere!;
   const STEM_PETAL_EM = 0.24; // petal length as a share of the type size
-  stemPetal.visible = false;
-  scene.add(stemPetal);
-  const stemPetalMid = new THREE.Vector3();
-  const placeStemPetal = (r: DOMRect, hostBox: DOMRect, em: number, baseline: number, depth: number, perPx: number) => {
-    const t = performance.now() / 1000;
-    const size = em * STEM_PETAL_EM * perPx; // world units
-    const reach = stemPetal.geometry.boundingSphere!.radius * 2;
-    stemPetal.scale.setScalar(size / reach);
-    // slow drift across the stem and back, a little rise and fall, tumbling as it goes
-    const x = r.left - hostBox.left + r.width * (0.36 + 0.12 * Math.sin(t * 0.33));
-    const y = baseline - em * (0.3 + 0.05 * Math.sin(t * 0.51 + 1.2));
-    // in front of the letter's face by more than the petal's own reach while it turns
-    pointAtDepth(x, y, depth - size * 0.75 - 0.04, stemPetal.position);
-    stemPetal.quaternion.copy(camera.quaternion);
-    stemPetal.rotateX(0.9 + 0.35 * Math.sin(t * 0.41));
-    stemPetal.rotateY(0.6 + 0.5 * Math.sin(t * 0.29 + 0.7));
-    stemPetal.rotateZ(2.2 + 0.4 * Math.sin(t * 0.37 + 2.1));
-    // turn about its middle, not the claw it grew from
-    stemPetalMid.copy(stemPetal.geometry.boundingSphere!.center).multiplyScalar(stemPetal.scale.x).applyQuaternion(stemPetal.quaternion);
-    stemPetal.position.sub(stemPetalMid);
-    stemPetal.visible = wordGroup.visible;
+  const placeStemPetal = () => {
+    stemFloater.outer.visible = !!word;
+    if (!word) return;
+    word.range.setStart(word.text, 0);
+    word.range.setEnd(word.text, 1);
+    const r = word.range.getBoundingClientRect();
+    const hostBox = host.getBoundingClientRect();
+    const fontPx = parseFloat(getComputedStyle(word.el).fontSize);
+    const scaleK = r.height / (word.boxEm * fontPx);
+    const em = fontPx * scaleK;
+    camera.getWorldDirection(forward);
+    const depth = tmpV.copy(WORD_ANCHOR).sub(camera.position).dot(forward);
+    const size = em * STEM_PETAL_EM * ((2 * depth * Math.tan(V_FOV / 2)) / height); // world units
+    const scale = size / (stemPetalBall.radius * 2);
+    stemPetal.scale.setScalar(scale);
+    stemDrifter.size = scale;
+    pointAtDepth(r.left - hostBox.left + r.width * 0.36, r.top - hostBox.top + (word.ascent - 0.3 * fontPx) * scaleK, depth - size * 0.75 - 0.12, driftAt);
+    stage.updateWorldMatrix(true, false);
+    stage.worldToLocal(driftAt);
+    // it is held by its middle, not the claw it grew from
+    petalMiddle.copy(stemPetalBall.center).multiplyScalar(scale).applyEuler(stemFloater.outer.rotation);
+    driftAt.sub(petalMiddle);
+    stemFloater.baseX = driftAt.x;
+    stemFloater.baseY = driftAt.y;
+    stemFloater.baseZ = driftAt.z;
   };
 
   const placeWord = () => {
@@ -809,7 +918,6 @@ export function createPastryScene(
       letter.scale.setScalar(fontPx * scaleK * perPx);
       for (const gap of gaps)
         if (i === gap.index) placeGapPiece(gap, r, hostBox, fontPx * scaleK, r.top - hostBox.top + word!.ascent * scaleK, depth);
-      if (i === 0) placeStemPetal(r, hostBox, fontPx * scaleK, r.top - hostBox.top + word!.ascent * scaleK, depth, perPx);
     });
   };
 
@@ -818,7 +926,10 @@ export function createPastryScene(
   };
 
   const renderFrameStatic = () => {
+    placeStemPetal();
+    for (const f of floaters) f.outer.position.set(f.baseX, f.baseY, f.baseZ);
     placeWord();
+    keepClear(0, 40);
     drawHero();
   };
 
@@ -834,11 +945,12 @@ export function createPastryScene(
   /* ---------------- petals on the breeze ----------------
      Scroll never places a petal. It pulls on a spring, each petal with its own lag, and stirs the
      petal's own clock; the path is slow, unrelated waves read off that clock. The resting pose
-     blends out as a petal lets go and back in on return, so the hero is unchanged at the top. */
+     blends out as a petal lets go and back in on return, so the hero is unchanged at the top. The way
+     home has its own pace, however fast the page went: still tumbling, a petal winds in round its
+     place and settles, as it would out of a real breeze. */
+  const SETTLE = 3.4; // seconds from the open air to rest
   let breeze = 0;
-  const driftAt = new THREE.Vector3();
-  const petalMiddle = new THREE.Vector3();
-  const { smoothstep, lerp, euclideanModulo } = THREE.MathUtils;
+  const { smoothstep, lerp, euclideanModulo, clamp } = THREE.MathUtils;
 
   /* A petal on the breeze shies from a reaching pointer: pushed a little way off, spun, and
      eased back onto its own path. Fine pointers only, so a tap never chases it. */
@@ -878,6 +990,48 @@ export function createPastryScene(
     d.whirl += d.whirlV * dt;
   };
 
+  /* What a passing petal must not fly through: the word and the cake, as one box on the screen and
+     the depths of its near and far faces. */
+  const setPiece = { left: 0, right: 0, top: 0, bottom: 0, near: 0, word: 0 };
+  const cakeBox = new THREE.Box3();
+  const measureSetPiece = (hostTop: number) => {
+    Object.assign(setPiece, { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity, near: Infinity, word: 0 });
+    if (cakeBox.isEmpty() && cakeModel.children.length) {
+      const [model] = cakeModel.children;
+      model.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh) cakeBox.union(mesh.geometry.boundingBox!);
+      });
+    }
+    if (!cakeBox.isEmpty()) {
+      cakeModel.updateWorldMatrix(true, false);
+      for (let i = 0; i < 8; i++) {
+        driftAt.set(i & 1 ? cakeBox.max.x : cakeBox.min.x, i & 2 ? cakeBox.max.y : cakeBox.min.y, i & 4 ? cakeBox.max.z : cakeBox.min.z).applyMatrix4(cakeModel.matrixWorld);
+        setPiece.near = Math.min(setPiece.near, tmpV.copy(driftAt).sub(camera.position).dot(forward));
+        driftAt.project(camera);
+        const x = ((driftAt.x + 1) / 2) * width;
+        const y = ((1 - driftAt.y) / 2) * height + hostTop;
+        setPiece.left = Math.min(setPiece.left, x);
+        setPiece.right = Math.max(setPiece.right, x);
+        setPiece.top = Math.min(setPiece.top, y);
+        setPiece.bottom = Math.max(setPiece.bottom, y);
+      }
+    }
+    if (word && wordGroup.visible) {
+      const r = word.el.getBoundingClientRect();
+      const left = host.getBoundingClientRect().left;
+      setPiece.left = Math.min(setPiece.left, r.left - left);
+      setPiece.right = Math.max(setPiece.right, r.right - left);
+      setPiece.top = Math.min(setPiece.top, r.top);
+      setPiece.bottom = Math.max(setPiece.bottom, r.bottom);
+      setPiece.word = tmpV.copy(WORD_ANCHOR).sub(camera.position).dot(forward);
+      setPiece.near = Math.min(setPiece.near, setPiece.word);
+    }
+  };
+  /** Whether a screen point is within `pad` pixels of the word and the cake. */
+  const nearSetPiece = (x: number, y: number, pad: number) =>
+    x > setPiece.left - pad && x < setPiece.right + pad && y > setPiece.top - pad && y < setPiece.bottom + pad;
+
   const driftPetals = (t: number, dt: number) => {
     const hostTop = host.getBoundingClientRect().top;
     // once the hero has gone the camera stops following it, or petals would be seen edge-on
@@ -887,12 +1041,18 @@ export function createPastryScene(
     const gust = 0.24 + 0.1 * Math.sin(t * 0.23) + 0.06 * Math.sin(t * 0.61 + 2);
     camera.getWorldDirection(forward);
     stage.updateWorldMatrix(true, false);
+    measureSetPiece(hostTop);
 
     for (const d of drifters) {
       d.v += (d.inertia * d.inertia * (breeze - d.s) - 2 * d.inertia * d.v) * dt;
       d.s += d.v * dt;
       d.u += (gust + Math.min(Math.abs(d.v), 2) * 0.8) * dt;
-      const w = smoothstep(d.s, d.release, d.release + 0.55);
+      const goal = clamp((d.s - d.release) / 0.55, 0, 1);
+      d.loose = Math.max(goal, d.loose - dt / SETTLE);
+      const w = smoothstep(d.loose, 0, 1);
+      const settling = 4 * w * (1 - w);
+      d.u += settling * 0.9 * dt;
+      const tumble = smoothstep(w, 0, 0.5);
       d.out = false;
       if (w === 0) continue;
 
@@ -914,21 +1074,35 @@ export function createPastryScene(
       // hangs a little higher at each end of its swing
       const fall = euclideanModulo(d.y - d.rise * d.s + 0.3, 2.2) - 0.3;
       const airY = fall + 0.035 * Math.sin(u * 0.41 + phase) + 0.016 * Math.cos(swing * 2);
-      // lifts clear of the cake first, then finds its own distance
+      // stays near while the hero is in view, then finds its own distance
       const away = d.z + 0.9 * Math.sin(u * 0.31 + phase);
-      const airDepth = camera.position.z - lerp(1.9, away, smoothstep(d.s, 0.65, 1.4));
+      const airDepth = camera.position.z - lerp(1.9, away, smoothstep(d.s, 1, 1.75));
 
-      const depth = lerp(restDepth, airDepth, smoothstep(w, 0, 0.6));
-      let x = lerp(restX, airX * pageW, w);
-      let y = lerp(restY, airY * pageH, w);
+      let depth = lerp(restDepth, airDepth, smoothstep(w, 0, 0.6));
+      // the straight way home, wound into a spiral that tightens as it closes, with a flutter on top
+      const wind = d.side * 2.3 * (1 - w);
+      const wayX = (airX * pageW - restX) * w;
+      const wayY = (airY * pageH - restY) * w;
+      const flutter = settling * Math.min(pageW, pageH) * 0.05;
+      let x = restX + wayX * Math.cos(wind) - wayY * Math.sin(wind) + flutter * Math.sin(u * 2.3 + phase);
+      let y = restY + wayX * Math.sin(wind) + wayY * Math.cos(wind) + flutter * 0.5 * Math.cos(u * 4.6 + phase);
       shy(d, x, y, dt);
       x += d.ox * w;
       y += d.oy * w;
 
+      // past the word and the cake it keeps to the viewer's side of them, or behind the letters if
+      // that is where it rests, and changes depth only in the open
+      const px1 = (height / (2 * depth * Math.tan(V_FOV / 2))) * d.size;
+      const near = nearSetPiece(x, y, px1 + 170);
+      d.held += ((near ? 1 : 0) - d.held) * (1 - Math.exp(-(near ? 16 : 5) * dt));
+      const behind = setPiece.word > 0 && restDepth > setPiece.word && nearSetPiece(restX, restY, 0);
+      const kept = behind ? Math.max(depth, setPiece.word + 0.2 + d.size * 0.6) : Math.min(depth, setPiece.near - 0.16 - d.size * 0.75);
+      depth = lerp(depth, kept, d.held * smoothstep(w, 0, 0.04));
+
       // leaning into each swing, rolling over slowly
-      rotation.x += w * (0.75 * Math.sin(u * 0.67 + phase) + 0.3 * Math.sin(u * 1.43 + phase * 1.9));
-      rotation.y += w * (0.7 * Math.sin(u * 0.37 + phase * 0.7) + d.s * 0.55 * d.side);
-      rotation.z += w * (0.55 * Math.cos(swing) + d.whirl);
+      rotation.x += tumble * (0.75 * Math.sin(u * 0.67 + phase) + 0.3 * Math.sin(u * 1.43 + phase * 1.9));
+      rotation.y += tumble * (0.7 * Math.sin(u * 0.37 + phase * 0.7) + d.s * 0.55 * d.side) + d.side * Math.PI * 2 * w;
+      rotation.z += tumble * 0.55 * Math.cos(swing) + w * d.whirl - d.side * Math.PI * 2 * w;
       rotation.x += w * 0.5 * d.whirl;
 
       stage.worldToLocal(pointAtDepth(x, y + viewY, depth, driftAt));
@@ -980,6 +1154,7 @@ export function createPastryScene(
     root.rotation.x = ppy * 0.11;
     root.position.y = -scrollP * 0.28;
 
+    if (visible) placeStemPetal();
     for (const f of floaters) {
       const e = f.enter;
       f.outer.position.y = f.baseY + Math.sin(t * f.speed + f.phase) * f.bob + e.y;
@@ -991,10 +1166,12 @@ export function createPastryScene(
       f.outer.scale.setScalar(e.s);
     }
 
-    renderPage(driftPetals(t, Math.min(timer.getDelta(), 0.05)));
-    if (!visible) return;
-    placeWord();
-    drawHero();
+    const dt = Math.min(timer.getDelta(), 0.05);
+    if (visible) placeWord();
+    const viewY = driftPetals(t, dt);
+    if (visible) keepClear(dt);
+    renderPage(viewY);
+    if (visible) drawHero();
   };
 
   const start = () => {
@@ -1068,6 +1245,9 @@ export function createPastryScene(
         .to(e, { rx: 0, ry: 0, rz: 0, duration: dur * 1.1, ease: 'power3.out' }, at);
     });
 
+    // the petal on the L comes in from the viewer's side: from behind, it would pass through the letter
+    stemFloater.enter.z = 0.9;
+
     // hand the scene to the pointer once the last piece is nearly home
     motion.parallax = 0;
     tl.to(motion, { parallax: 1, duration: 1.4, ease: 'sine.inOut' }, '-=1.6');
@@ -1104,6 +1284,7 @@ export function createPastryScene(
       return m;
     });
     word = { el: element, text, letters, ascent: 0, boxEm: 1, range: document.createRange() };
+    letters.forEach((m) => letterSolids.push(solid(ballsFrom(pointsOf(m, 0.07), 0.07), 0)));
     drawWord();
     // a character box's height at scale 1, in em, so GSAP's scale can be read off the box
     word.range.setStart(text, 0);
@@ -1158,6 +1339,7 @@ export function createPastryScene(
         }
       });
       kit.textures.forEach((t) => t.dispose());
+      food.dispose();
       kit.geometries.crumb.dispose();
       disposed = true;
       envTexture.dispose();
