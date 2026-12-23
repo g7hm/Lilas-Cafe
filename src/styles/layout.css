@@ -867,8 +867,10 @@
   inset: auto -12% -55% 32%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--blush);
-  opacity: 0.42;
+  /* Blush tempered with warm ivory: a softer, warmer taupe that sits closer
+     to the ivory palette than a pure blush tint against the mint ground. */
+  background: color-mix(in srgb, var(--blush) 82%, var(--warm-ivory));
+  opacity: 0.4;
 }
 
 .philosophy__bloom {
