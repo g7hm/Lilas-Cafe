@@ -191,7 +191,8 @@ export function frostCake(geometry: THREE.BufferGeometry): THREE.BufferGeometry 
   const tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
-    uv[i * 2] = 0.5;
+    // around the cake, seam at the back (-z) where the camera never looks
+    uv[i * 2] = 0.5 + Math.atan2(pos.getX(i), pos.getZ(i)) / (2 * Math.PI);
     uv[i * 2 + 1] = y * 0.32;
     const t = Math.min(1, Math.max(0, y / 1.085));
     if (t < 0.55) tmp.copy(low).lerp(mid, t / 0.55);

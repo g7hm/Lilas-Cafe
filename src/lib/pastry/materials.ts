@@ -222,9 +222,15 @@ export function createPastryKit() {
   });
 
   /* ---------------- entremet, plate & props ---------------- */
+  // buttercream is never one flat colour: soft tonal patches where it was worked, and pinprick
+  // air pores the palette knife opened
+  const frostMottle = makeBumpTexture(97, { base: 238, amp: 16, pores: 5200, poreSize: 1.0 });
+  frostMottle.colorSpace = THREE.SRGBColorSpace;
+  frostMottle.repeat.set(4, 1.6);
   // smoothed buttercream frosting: satin, with palette-knife marks and soft light in the fat
   const glaze = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
+    map: frostMottle,
     vertexColors: true,
     roughness: 0.4,
     roughnessMap: knife,
@@ -348,7 +354,7 @@ export function createPastryKit() {
     envMapIntensity: 0.6,
   });
 
-  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell, shellMottle, knife, veins, drag];
+  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell, shellMottle, knife, veins, drag, frostMottle];
   const geometries = {
     shell,
     foot,
