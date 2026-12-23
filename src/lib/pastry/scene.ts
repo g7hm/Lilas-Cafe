@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { Font } from 'three/addons/loaders/FontLoader.js';
+import wordmarkGlyphs from './wordmark-glyphs.json';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createPastryKit } from './materials';
 import {
@@ -437,77 +439,84 @@ export function createPastryScene(
   };
 
   /* ---------------- the wordmark, set in the scene ----------------
-     A lit, shadow-catching, shadow-casting letterform just in front of the cake: macarons
-     that float nearer the camera pass in front of it and shade it, and it shades the glaze. */
+     Solid letters: Instrument Serif's own outlines (scripts/build-wordmark-glyphs.mjs), extruded
+     and bevelled, standing just in front of the cake. Each letter is placed every frame on its
+     character in the page's text, so kerning, size and GSAP motion stay the page's own; macarons
+     floating nearer the camera pass in front of the letters and shade them, and they shade the glaze. */
   const WORD_ANCHOR = new THREE.Vector3(0.1, -0.45, 1.78);
-  const wordCanvas = document.createElement('canvas');
-  const wordTexture = new THREE.CanvasTexture(wordCanvas);
-  wordTexture.colorSpace = THREE.SRGBColorSpace;
-  wordTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const wordMat = new THREE.MeshStandardMaterial({
-    map: wordTexture,
-    transparent: true,
-    alphaTest: 0.04,
-    roughness: 0.58,
-    metalness: 0,
-    envMapIntensity: 0.6,
+  const WORD_DEPTH = 0.09; // in em
+  const glyphFont = new Font(wordmarkGlyphs as unknown as ConstructorParameters<typeof Font>[0]);
+  const glyphGeometries = new Map<string, THREE.BufferGeometry>();
+  const glyphGeometry = (ch: string) => {
+    let geo = glyphGeometries.get(ch);
+    if (!geo) {
+      geo = new THREE.ExtrudeGeometry(glyphFont.generateShapes(ch, 1), {
+        depth: WORD_DEPTH,
+        curveSegments: 14,
+        bevelEnabled: true,
+        bevelThickness: 0.012,
+        bevelSize: 0.006,
+        bevelSegments: 4,
+      });
+      // the front face lies on the letter's plane; the body runs back, away from the camera
+      geo.translate(0, 0, -WORD_DEPTH - 0.012);
+      geo.computeVertexNormals();
+      glyphGeometries.set(ch, geo);
+    }
+    return geo;
+  };
+  const wordMat = new THREE.MeshPhysicalMaterial({
+    color: 0x4e3d48,
+    roughness: 0.42,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.32,
+    sheen: 0.25,
+    sheenColor: new THREE.Color(0xc79aae),
   });
-  const wordMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), wordMat);
-  wordMesh.castShadow = true;
-  wordMesh.receiveShadow = true;
-  wordMesh.customDepthMaterial = new THREE.MeshDepthMaterial({
-    depthPacking: THREE.RGBADepthPacking,
-    map: wordTexture,
-    alphaTest: 0.5,
-  });
-  wordMesh.visible = false;
-  scene.add(wordMesh);
-  let word: { el: HTMLElement; range: Range } | null = null;
+  const wordGroup = new THREE.Group();
+  wordGroup.visible = false;
+  scene.add(wordGroup);
+  let word: { el: HTMLElement; text: Text; letters: THREE.Mesh[]; ascent: number; boxEm: number; range: Range } | null = null;
   const tmpV = new THREE.Vector3();
   const tmpDir = new THREE.Vector3();
   const forward = new THREE.Vector3();
 
   const drawWord = () => {
     if (!word) return;
+    // where the baseline sits inside each character's box: the font's ascent at this size
     const style = getComputedStyle(word.el);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2) * 1.5;
-    const ctx = wordCanvas.getContext('2d')!;
-    const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    ctx.font = font;
-    ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
-    const text = word.el.textContent ?? '';
-    const m = ctx.measureText(text);
-    // match the text's inline box exactly: advance width by font ascent + descent
-    const w = Math.ceil(m.width);
-    const h = Math.ceil(m.fontBoundingBoxAscent + m.fontBoundingBoxDescent);
-    wordCanvas.width = Math.ceil(w * dpr);
-    wordCanvas.height = Math.ceil(h * dpr);
-    ctx.scale(dpr, dpr);
-    ctx.font = font;
-    ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
-    ctx.fillStyle = style.getPropertyValue('--hx-word-ink').trim() || '#4e3d48';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(text, 0, m.fontBoundingBoxAscent);
-    wordTexture.needsUpdate = true;
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    word.ascent = ctx.measureText(word.text.data).fontBoundingBoxAscent;
+  };
+
+  const pointAtDepth = (x: number, y: number, depth: number, out: THREE.Vector3) => {
+    tmpDir.set((x / width) * 2 - 1, -(y / height) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
+    return out.copy(camera.position).addScaledVector(tmpDir, depth / tmpDir.dot(forward));
   };
 
   const placeWord = () => {
     if (!word) return;
-    const host_ = host.getBoundingClientRect();
-    const r = word.range.getBoundingClientRect();
     const opacity = parseFloat(getComputedStyle(word.el).opacity);
-    wordMesh.visible = r.width > 0 && opacity > 0.01;
-    if (!wordMesh.visible) return;
+    const hostBox = host.getBoundingClientRect();
+    const fontPx = parseFloat(getComputedStyle(word.el).fontSize);
+    wordGroup.visible = opacity > 0.01 && fontPx > 0;
+    if (!wordGroup.visible) return;
+    wordMat.transparent = opacity < 0.999;
     wordMat.opacity = opacity;
     camera.getWorldDirection(forward);
     const depth = tmpV.copy(WORD_ANCHOR).sub(camera.position).dot(forward);
-    const cx = r.left + r.width / 2 - host_.left;
-    const cy = r.top + r.height / 2 - host_.top;
-    tmpDir.set((cx / width) * 2 - 1, -(cy / height) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
-    wordMesh.position.copy(camera.position).addScaledVector(tmpDir, depth / tmpDir.dot(forward));
-    wordMesh.quaternion.copy(camera.quaternion);
     const perPx = (2 * depth * Math.tan(V_FOV / 2)) / height;
-    wordMesh.scale.set(r.width * perPx, r.height * perPx, 1);
+    word.letters.forEach((letter, i) => {
+      word!.range.setStart(word!.text, i);
+      word!.range.setEnd(word!.text, i + 1);
+      const r = word!.range.getBoundingClientRect();
+      // GSAP scales the word: the character box grows with it, so the em follows the box height
+      const scaleK = r.height / (word!.boxEm * fontPx);
+      pointAtDepth(r.left - hostBox.left, r.top - hostBox.top + word!.ascent * scaleK, depth, letter.position);
+      letter.quaternion.copy(camera.quaternion);
+      letter.scale.setScalar(fontPx * scaleK * perPx);
+    });
   };
 
   const renderFrameStatic = () => {
@@ -595,12 +604,24 @@ export function createPastryScene(
   const attachWord = (element: HTMLElement) => {
     const hostBox = host.getBoundingClientRect();
     const box = element.getBoundingClientRect();
+    const text = element.firstChild;
     // the word must lie on the canvas, or part of it would vanish
-    if (box.left < hostBox.left - 1 || box.right > hostBox.right + 1 || box.bottom > hostBox.bottom + 1) return false;
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    word = { el: element, range };
+    if (!(text instanceof Text) || box.left < hostBox.left - 1 || box.right > hostBox.right + 1 || box.bottom > hostBox.bottom + 1) return false;
+    const chars = [...text.data];
+    if (!chars.every((c) => c in wordmarkGlyphs.glyphs)) return false;
+    const letters = chars.map((c) => {
+      const m = new THREE.Mesh(glyphGeometry(c), wordMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      wordGroup.add(m);
+      return m;
+    });
+    word = { el: element, text, letters, ascent: 0, boxEm: 1, range: document.createRange() };
     drawWord();
+    // a character box's height at scale 1, in em, so GSAP's scale can be read off the box
+    word.range.setStart(text, 0);
+    word.range.setEnd(text, 1);
+    word.boxEm = word.range.getBoundingClientRect().height / parseFloat(getComputedStyle(element).fontSize);
     placeWord();
     if (!running) renderFrameStatic();
     return true;
@@ -636,8 +657,8 @@ export function createPastryScene(
       envTexture.dispose();
       hdrTexture?.dispose();
       poolTexture.dispose();
-      wordTexture.dispose();
-      wordMesh.customDepthMaterial?.dispose();
+      glyphGeometries.forEach((g) => g.dispose());
+      wordMat.dispose();
       renderer.dispose();
       if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss();
     },
