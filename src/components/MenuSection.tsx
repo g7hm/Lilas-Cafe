@@ -204,7 +204,7 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
           </div>
           <div className="menu__head-aside" data-reveal>
             <p>
-              From the first flat white of the morning to a violet crème brûlée at four o’clock —
+              From the first flat white of the morning to a violet crème brûlée at four o’clock:
               everything is made here, in small batches, every day.
             </p>
             <p className="menu__head-note">Served all day · Prices include VAT</p>

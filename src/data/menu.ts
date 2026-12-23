@@ -65,7 +65,7 @@ export const MENU_CATEGORIES: MenuCategory[] = [
     kicker: 'Tea house',
     title: 'Whisked to order, never bitter.',
     blurb:
-      'Ceremonial-grade matcha from Uji, sifted and whisked by hand for every cup — hot, iced or cloud-topped.',
+      'Ceremonial-grade matcha from Uji, sifted and whisked by hand for every cup, hot, iced or cloud-topped.',
     image: 'menu-matcha',
     imageAlt: 'A bowl of whisked matcha on a dark table with fresh green leaves and a tea bag',
     imageWidths: [560, 880],
@@ -110,7 +110,7 @@ export const MENU_CATEGORIES: MenuCategory[] = [
     image: 'https://i.pinimg.com/736x/78/7c/0a/787c0a3e551cd3175f6fdf69753d2ace.jpg',
     imageAlt: 'A pale lavender latte with delicate foam art on a muted green saucer',
     imageWidths: [736],
-    note: 'Every signature drink can be made iced — just ask when you order',
+    note: 'Every signature drink can be made iced, just ask when you order',
     items: [
       {
         name: 'Lilac Mist Latte',

@@ -137,7 +137,7 @@ function Lightbox({ images, index, onClose, onIndexChange }: LightboxProps) {
     >
       <div className="lightbox__bar">
         <span className="lightbox__brand">
-          <FlowerMark /> Lilas — Our Space
+          <FlowerMark /> Lilas: Our Space
         </span>
         <span className="lightbox__count" aria-live="polite">
           0{index + 1} <span>/ 0{images.length}</span>

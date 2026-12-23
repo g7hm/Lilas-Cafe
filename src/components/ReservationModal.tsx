@@ -199,7 +199,7 @@ export function ReservationModal({ onClose }: ReservationModalProps) {
               <p className="eyebrow">Request received</p>
               <h2 id="reservation-title">Table requested, {firstName}!</h2>
               <p className="reserve__success-copy">
-                Thank you — your request is in. We’ll email <strong>{submitted.email}</strong> within
+                Thank you! Your request is in. We’ll email <strong>{submitted.email}</strong> within
                 the hour to confirm. If your table is for today, we’ll give you a ring instead.
               </p>
               <dl className="reserve__summary">

@@ -356,7 +356,7 @@ export function Hero({ onReserve, onReady }: HeroProps) {
 
       <div className="hero__stage">
         <p className="hero__rail hero__rail--left" data-hero="rail" aria-hidden="true">
-          Café &amp; pâtisserie — Notting Hill
+          Café &amp; pâtisserie, Notting Hill
         </p>
 
         <div className="hero__word" data-hero="word" aria-hidden="true">

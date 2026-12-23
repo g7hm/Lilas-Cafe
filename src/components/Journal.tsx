@@ -26,7 +26,7 @@ export function Journal() {
             </h2>
           </div>
           <p className="journal__head-aside" data-reveal>
-            Slow reads on flowers, baking and the little streets we love — written at the corner
+            Slow reads on flowers, baking and the little streets we love, written at the corner
             table, usually with a flat white nearby.
           </p>
           <span className="journal__bloom" aria-hidden="true" data-parallax="14">
@@ -142,7 +142,7 @@ function ArticleModal({ article, onClose }: { article: JournalArticle; onClose: 
           </div>
           <div className="article__foot">
             <FlowerMark />
-            <p>Lilas — Café &amp; Pâtisserie, Notting Hill</p>
+            <p>Lilas Café &amp; Pâtisserie, Notting Hill</p>
             <button type="button" className="btn btn--plum btn--sm" onClick={onClose}>
               Back to the journal
             </button>

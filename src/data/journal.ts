@@ -23,7 +23,7 @@ export const JOURNAL: JournalArticle[] = [
     category: 'Ingredients',
     title: 'A love letter to lavender',
     excerpt:
-      'Why we steep, syrup and scatter Provence lavender — and the one rule we never break.',
+      'Why we steep, syrup and scatter Provence lavender, and the one rule we never break.',
     date: '14 May 2026',
     dateISO: '2026-05-14',
     readTime: '4 min read',
@@ -37,7 +37,7 @@ export const JOURNAL: JournalArticle[] = [
       },
       {
         type: 'p',
-        text: 'We still make that syrup the same way: dried Provence lavender steeped gently in warm sugar syrup for exactly twenty minutes, then strained twice through muslin. Any longer and the cup turns soapy; any shorter and the perfume stays shy. Twenty minutes is the whole trick — and the one rule we never break.',
+        text: 'We still make that syrup the same way: dried Provence lavender steeped gently in warm sugar syrup for exactly twenty minutes, then strained twice through muslin. Any longer and the cup turns soapy; any shorter and the perfume stays shy. Twenty minutes is the whole trick, and the one rule we never break.',
       },
       { type: 'h2', text: 'Cooking with flowers, gently' },
       {
@@ -50,7 +50,7 @@ export const JOURNAL: JournalArticle[] = [
       },
       {
         type: 'p',
-        text: 'This spring we planted three long planters of lavender outside the kitchen window — mostly for the bees, partly for the view from the pastry bench. When they bloom in July, we will cut them early in the morning and hang them above the counter to dry. If you see bunches upside down by the till, that is next winter’s syrup curing in plain sight.',
+        text: 'This spring we planted three long planters of lavender outside the kitchen window, mostly for the bees, partly for the view from the pastry bench. When they bloom in July, we will cut them early in the morning and hang them above the counter to dry. If you see bunches upside down by the till, that is next winter’s syrup curing in plain sight.',
       },
       {
         type: 'p',
@@ -77,7 +77,7 @@ export const JOURNAL: JournalArticle[] = [
       },
       {
         type: 'p',
-        text: 'Théo unlocks the front door, switches on the espresso machine and begins weighing out the first batch of beans. Above him, Camille and two pastry chefs are already rolling the first of forty trays of croissant dough — laminated over three days, folded like a letter, and rested overnight until it feels like cold silk.',
+        text: 'Théo unlocks the front door, switches on the espresso machine and begins weighing out the first batch of beans. Above him, Camille and two pastry chefs are already rolling the first of forty trays of croissant dough, laminated over three days, folded like a letter, and rested overnight until it feels like cold silk.',
       },
       { type: 'h2', text: 'Seventy-two layers of patience' },
       {
@@ -90,7 +90,7 @@ export const JOURNAL: JournalArticle[] = [
       },
       {
         type: 'p',
-        text: 'At 6:40, the first batch comes out — deep amber, lacquered, hissing faintly as it cools. Camille breaks one open at the pass to listen to the crackle. If it sings, the tray goes to the counter. If it does not, the tray goes to the staff, and nobody is ever terribly upset about that.',
+        text: 'At 6:40, the first batch comes out, deep amber, lacquered, hissing faintly as it cools. Camille breaks one open at the pass to listen to the crackle. If it sings, the tray goes to the counter. If it does not, the tray goes to the staff, and nobody is ever terribly upset about that.',
       },
       {
         type: 'p',
@@ -113,24 +113,24 @@ export const JOURNAL: JournalArticle[] = [
     body: [
       {
         type: 'p',
-        text: 'Sundays in Notting Hill have a particular rhythm. The streets are a little quieter, the light a little softer, and the whole neighbourhood seems to agree that there is no need to hurry. This is how we spend our day off — and how we would spend yours, if you let us.',
+        text: 'Sundays in Notting Hill have a particular rhythm. The streets are a little quieter, the light a little softer, and the whole neighbourhood seems to agree that there is no need to hurry. This is how we spend our day off, and how we would spend yours, if you let us.',
       },
-      { type: 'h2', text: '9am — Breakfast in the blossom room' },
+      { type: 'h2', text: '9am: Breakfast in the blossom room' },
       {
         type: 'p',
         text: 'Start slowly. Order a Lavender Honey Cake and a flat white, and take the corner table by the arched window. The blossom canopy catches the first proper sun of the day around half past nine, which is when the room turns a warm, buttery pink.',
       },
-      { type: 'h2', text: '10:30am — Flowers on Portobello Road' },
+      { type: 'h2', text: '10:30am: Flowers on Portobello Road' },
       {
         type: 'p',
-        text: 'Walk up to Portobello Road Market and turn left towards the antique stalls. The flower sellers are usually on the corner by the Electric Cinema, with buckets of ranunculus, peonies and — in early summer — armfuls of lilac. Buy a small bunch for the kitchen table. You will be glad of it all week.',
+        text: 'Walk up to Portobello Road Market and turn left towards the antique stalls. The flower sellers are usually on the corner by the Electric Cinema, with buckets of ranunculus, peonies and, in early summer, armfuls of lilac. Buy a small bunch for the kitchen table. You will be glad of it all week.',
       },
-      { type: 'h2', text: '12pm — A wander down Golborne Road' },
+      { type: 'h2', text: '12pm: A wander down Golborne Road' },
       {
         type: 'p',
         text: 'Ten minutes west is Golborne Road, where the pace softens even further. Browse the vintage shops, pick up a pastel de nata from the little Portuguese bakery, and admire the brightly painted houses on the side streets. Nobody will mind you taking photographs.',
       },
-      { type: 'h2', text: '2pm — The canal, then the Lilac Hour' },
+      { type: 'h2', text: '2pm: The canal, then the Lilac Hour' },
       {
         type: 'p',
         text: 'Follow the Grand Union Canal path east from Westbourne Park towards Little Venice. It is a flat, easy forty-minute stroll past narrowboats, herons and waterside gardens. Turn back in time for the Lilac Hour at two: a pot of lavender Earl Grey, violet macarons and a warm scone with rose petal jam. Sunday, we think, is exactly what it was invented for.',

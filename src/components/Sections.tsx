@@ -86,7 +86,7 @@ export function Story() {
           <p data-reveal>
             Today it is the kind of place you pop into for five minutes and leave two hours later.
             Every syrup is infused in-house, every cake is baked before the shutters go up, and
-            every table is meant to be lingered at. Nothing is rushed here — least of all you.
+            every table is meant to be lingered at. Nothing is rushed here, least of all you.
           </p>
 
           <ul className="story__facts" data-reveal-stagger>
@@ -167,7 +167,7 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
             <p className="specials__label">Afternoon set · Served 2–5pm daily</p>
             <p className="specials__copy">
               A pot of lavender Earl Grey, still warm from the press, alongside a tiered stand of
-              small sweet things made that morning. It is our favourite hour of the day — and,
+              small sweet things made that morning. It is our favourite hour of the day, and,
               judging by the waitlist on Sundays, yours too.
             </p>
 
@@ -189,7 +189,7 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
               </button>
             </div>
             <p className="specials__fine">
-              Booked as a normal table — just mention “Lilac Hour” in the occasion or notes. Available
+              Booked as a normal table, just mention “Lilac Hour” in the occasion or notes. Available
               for parties of two to six.
             </p>
           </div>
@@ -220,7 +220,6 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
                 alt="A lavender celebration cake decorated with macarons and edible flowers"
                 loading="lazy"
                 decoding="async"
-                data-reveal="image"
               />
             </figure>
 
@@ -281,7 +280,7 @@ export function Philosophy() {
         <div className="philosophy__foot" data-reveal>
           <FlowerMark />
           <p>
-            We believe a café should feel like a deep breath — a small, generous place where the
+            We believe a café should feel like a deep breath: a small, generous place where the
             coffee is excellent, the cake is worth the walk, and nobody minds if you stay for one
             more cup.
           </p>
@@ -377,7 +376,7 @@ export function Visit() {
                 <a href={SITE.phoneHref}>{SITE.phone}</a>
               </p>
               <p className="visit__contact-note">
-                For celebrations, press and private hires, drop us a line — we usually reply the
+                For celebrations, press and private hires, drop us a line; we usually reply the
                 same day.
               </p>
             </div>
@@ -589,14 +588,14 @@ export function Footer({ onReserve }: { onReserve: () => void }) {
           <div className="footer__letter" data-reveal>
             <h3>A little letter from Lilas</h3>
             <p>
-              New bakes, seasonal specials and the occasional poem — once a month, never more.
+              New bakes, seasonal specials and the occasional poem, once a month, never more.
             </p>
             {state === 'success' ? (
               <div className="footer__letter-success" role="status" aria-live="polite">
                 <FlowerMark petals={6} />
                 <div>
                   <strong>You’re on the list.</strong>
-                  <span>Welcome to the lilac side — keep an eye on your inbox.</span>
+                  <span>Welcome to the lilac side. Keep an eye on your inbox.</span>
                 </div>
               </div>
             ) : (
@@ -642,7 +641,7 @@ export function Footer({ onReserve }: { onReserve: () => void }) {
             </span>
             <p>
               A little lavender café on a quiet Notting Hill mews. Slow mornings, lilac lattes and
-              bakes still warm from the oven — since 2021.
+              bakes still warm from the oven since 2021.
             </p>
             <ul className="footer__socials">
               {SITE.socials.map((social) => (

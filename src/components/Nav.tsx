@@ -72,7 +72,7 @@ export function Nav({ onReserve }: NavProps) {
     <>
       <header className={`nav${scrolled ? ' is-scrolled' : ''}`}>
         <div className="nav__inner container">
-          <a className="wordmark" href="#top" aria-label="Lilas — back to top">
+          <a className="wordmark" href="#top" aria-label="Lilas: back to top">
             <FlowerMark className="wordmark__mark" />
             <span className="wordmark__text">
               <span className="wordmark__name">Lilas</span>
