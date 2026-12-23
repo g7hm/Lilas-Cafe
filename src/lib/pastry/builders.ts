@@ -167,6 +167,38 @@ function addPetals(parent: THREE.Group, kit: PastryKit, random: () => number, co
 }
 
 /**
+ * Prepares a cake-body geometry for the frosting material: v follows height (the palette-knife
+ * marks run around the cake) and the vertex colour is a blush gradient up the side, times the
+ * occlusion already baked into the geometry's colour if it has one (the Blender model), else
+ * a soft darkening where it meets the plate.
+ */
+export function frostCake(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const pos = geometry.attributes.position as THREE.BufferAttribute;
+  const baked = geometry.attributes.color as THREE.BufferAttribute | undefined;
+  const uv = new Float32Array(pos.count * 2);
+  const colors = new Float32Array(pos.count * 3);
+  const low = new THREE.Color(0xe9a3b4);
+  const mid = new THREE.Color(0xf3b9c6);
+  const high = new THREE.Color(0xf8d0d9);
+  const tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    uv[i * 2] = 0.5;
+    uv[i * 2 + 1] = y * 0.32;
+    const t = Math.min(1, Math.max(0, y / 1.085));
+    if (t < 0.55) tmp.copy(low).lerp(mid, t / 0.55);
+    else tmp.copy(mid).lerp(high, (t - 0.55) / 0.45);
+    tmp.multiplyScalar(baked ? baked.getX(i) : 0.66 + 0.34 * Math.min(1, Math.max(0, y / 0.16)) ** 0.7);
+    colors[i * 3] = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
+  }
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
+
+/**
  * The entremet: mirror-glazed blush mousse, ivory ribbon, piped pistachio
  * rosettes, fresh raspberries, a mint macaron, petals and gold leaf on a
  * gold-rimmed porcelain plate. Base sits at y = 0, top decorations ≈ 1.6.
@@ -193,29 +225,8 @@ export function buildCake(kit: PastryKit): THREE.Group {
   add(g, rimGeo, mat.gold, { pos: [0, -0.048, 0], rot: [Math.PI / 2, 0, 0], shadow: false });
 
   /* frosted body, with a vertical blush gradient baked into vertex colours */
-  const cakeGeo = geo.cake.clone();
-  const pos = cakeGeo.attributes.position as THREE.BufferAttribute;
-  // the palette-knife marks run around the cake, so v follows height rather than profile index
-  const cakeUv = cakeGeo.attributes.uv as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) cakeUv.setY(i, pos.getY(i) * 0.32);
-  const colors = new Float32Array(pos.count * 3);
-  const low = new THREE.Color(0xe9a3b4);
-  const mid = new THREE.Color(0xf3b9c6);
-  const high = new THREE.Color(0xf8d0d9);
-  const tmp = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const t = Math.min(1, Math.max(0, pos.getY(i) / 1.085));
-    if (t < 0.55) tmp.copy(low).lerp(mid, t / 0.55);
-    else tmp.copy(mid).lerp(high, (t - 0.55) / 0.45);
-    // baked occlusion where the mousse sits on the plate
-    const y = pos.getY(i);
-    tmp.multiplyScalar(0.66 + 0.34 * Math.min(1, Math.max(0, y / 0.16)) ** 0.7);
-    colors[i * 3] = tmp.r;
-    colors[i * 3 + 1] = tmp.g;
-    colors[i * 3 + 2] = tmp.b;
-  }
-  cakeGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  add(g, cakeGeo, mat.glaze, { pos: [0, 0.02, 0], receive: true });
+  const cakeGeo = frostCake(geo.cake.clone());
+  add(g, cakeGeo, mat.glaze, { pos: [0, 0.02, 0], receive: true }).name = 'cakeBody';
 
   /* satin ivory ribbon around the base */
   const bandGeo = new THREE.CylinderGeometry(1.3095, 1.3125, 0.072, 128, 1, true);

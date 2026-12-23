@@ -220,7 +220,7 @@ export function createPastryKit() {
     roughnessMap: knife,
     metalness: 0,
     bumpMap: knife,
-    bumpScale: 5.5,
+    bumpScale: 2.2,
     ior: 1.45,
     specularIntensity: 0.7,
     sheen: 0.25,

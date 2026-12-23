@@ -11,6 +11,7 @@ import {
   buildMacaron,
   buildPetal,
   buildPistachio,
+  frostCake,
 } from './builders';
 import { mulberry32 } from './shapes';
 
@@ -18,6 +19,8 @@ export type PastryScene = {
   /** Plays the centrepiece entrance. Returns the timeline so the hero can offset it. */
   intro: () => gsap.core.Timeline;
   setScroll: (progress: number) => void;
+  /** How far the page has scrolled, in screens: the breeze that carries the rose petals. */
+  setBreeze: (screens: number) => void;
   /**
    * Renders this element's word inside the scene, locked every frame to where the page lays it
    * out (and wherever its GSAP motion moves it). Returns false when it cannot, so the page keeps
@@ -48,6 +51,27 @@ type Floater = {
   depth: number;
   /** entrance offset, added on top of the resting pose and tweened to zero by intro() */
   enter: { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number };
+};
+
+/** A rose petal's life on the breeze; its resting pose stays with its floater. */
+type Drifter = {
+  floater: Floater;
+  size: number;
+  /** scroll (in screens) as this petal feels it: a damped spring trailing the page */
+  s: number;
+  v: number;
+  /** the petal's own clock: always turning over, faster while the page moves */
+  u: number;
+  phase: number;
+  release: number;
+  inertia: number;
+  side: number;
+  y: number;
+  rise: number;
+  crossing: number;
+  z: number;
+  /** drawn on the page layer this frame, past the hero's edges */
+  out: boolean;
 };
 
 type FloaterOptions = {
@@ -189,6 +213,19 @@ export function createPastryScene(
     .catch(() => {
       // offline or file:// builds keep the coded shapes
     });
+  // Frosted cake body (scripts/blender/cake.py: knife ridges, pulled-up lip, AO on its plate).
+  new GLTFLoader()
+    .loadAsync(new URL('models/cake.glb', document.baseURI).href)
+    .then((gltf) => {
+      const geo = (gltf.scene.getObjectByName('CakeBody') as THREE.Mesh | undefined)?.geometry;
+      const body = cake.getObjectByName('cakeBody') as THREE.Mesh | undefined;
+      if (disposed || !geo || !body) return;
+      body.geometry.dispose();
+      body.geometry = frostCake(geo);
+      modelGeometries.push(body.geometry);
+      if (!running) renderFrameStatic();
+    })
+    .catch(() => {});
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 80);
   const root = new THREE.Group();
@@ -362,6 +399,8 @@ export function createPastryScene(
     { pos: [1.7, 1.55, 0.0], rot: [0.7, 4.2, 0.8], s: 0.36, phase: 5.0 },
     { pos: [-0.12, 1.92, 1.2], rot: [1.3, 1.1, 0.2], s: 0.27, phase: 5.7 },
   ];
+  const drifters: Drifter[] = [];
+  const breezeRnd = mulberry32(419);
   petals.forEach((p, i) => {
     addFloater(buildPetal(kit, p.deep ? 'deep' : 'blush'), {
       pos: p.pos,
@@ -372,6 +411,23 @@ export function createPastryScene(
       phase: p.phase ?? i,
       sway: 0.16,
       depth: 0.18 + (i % 3) * 0.05,
+    });
+    drifters.push({
+      floater: floaters[floaters.length - 1],
+      size: p.s,
+      s: 0,
+      v: 0,
+      u: 0,
+      phase: breezeRnd() * Math.PI * 2,
+      release: 0.02 + breezeRnd() * 0.28,
+      inertia: 1.7 + breezeRnd() * 1.5,
+      side: p.pos[0] < 0 ? -1 : 1,
+      // spread down the fall, so only two or three are in view at once
+      y: 0.1 + ((i * 3) % 7) * 0.29,
+      rise: 0.32 + breezeRnd() * 0.12,
+      crossing: 0.34 + breezeRnd() * 0.4,
+      z: -9 + breezeRnd() * 6.5,
+      out: false,
     });
   });
 
@@ -439,6 +495,29 @@ export function createPastryScene(
   const LOOK_Y = 0.62;
   const V_FOV = THREE.MathUtils.degToRad(28);
 
+  let frameLeft = 0;
+  let frameW = 1;
+
+  /* ---------------- the page layer ----------------
+     A fixed, click-through canvas over the page. Petals that have left the hero are rendered by
+     the same renderer, from the same camera and under the same lights, then copied here, so one
+     crossing the hero's edge does not change. */
+  const PETAL_LAYER = 1;
+  const page = document.createElement('canvas');
+  const pageCtx = reducedMotion ? null : page.getContext('2d');
+  let pageDrawn = false;
+  if (pageCtx) {
+    page.className = 'petal-drift';
+    page.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(page);
+    [hemi, key, rim, fill].forEach((light) => light.layers.enable(PETAL_LAYER));
+  }
+
+  const setHeroView = () => {
+    if (frameLeft > 0) camera.setViewOffset(frameW, height, -frameLeft, 0, width, height);
+    else camera.clearViewOffset();
+  };
+
   const resize = () => {
     width = Math.max(1, host.clientWidth);
     height = Math.max(1, host.clientHeight);
@@ -449,18 +528,21 @@ export function createPastryScene(
     // framed in the part right of --hx-frame-left: the camera is fitted to that frame and the
     // view is extended leftwards over the rest of the canvas.
     const framePct = parseFloat(getComputedStyle(host).getPropertyValue('--hx-frame-left')) || 0;
-    const frameLeft = (width * framePct) / 100;
-    const frameW = Math.max(1, width - frameLeft);
+    frameLeft = (width * framePct) / 100;
+    frameW = Math.max(1, width - frameLeft);
     const aspect = frameW / height;
     camera.aspect = aspect;
     const visibleH = Math.max(FIT_HALF_H * 2, (FIT_HALF_W * 2) / aspect);
     const dist = visibleH / 2 / Math.tan(V_FOV / 2);
     camera.position.set(0, LOOK_Y + 1.45, dist);
     camera.lookAt(0, LOOK_Y, 0);
-    if (frameLeft > 0) camera.setViewOffset(frameW, height, -frameLeft, 0, width, height);
-    else camera.clearViewOffset();
+    setHeroView();
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    if (pageCtx) {
+      page.width = Math.round(page.clientWidth * renderer.getPixelRatio());
+      page.height = Math.round(page.clientHeight * renderer.getPixelRatio());
+    }
     if (word) drawWord();
     if (!running) renderFrameStatic();
   };
@@ -560,6 +642,102 @@ export function createPastryScene(
   const timer = new THREE.Timer();
   const BASE_RY = -0.06;
 
+  /* ---------------- petals on the breeze ----------------
+     Scroll never places a petal. It pulls on a spring, each petal with its own lag, and stirs the
+     petal's own clock; the path is slow, unrelated waves read off that clock. The resting pose
+     blends out as a petal lets go and back in on return, so the hero is unchanged at the top. */
+  let breeze = 0;
+  const driftAt = new THREE.Vector3();
+  const petalMiddle = new THREE.Vector3();
+  const { smoothstep, lerp, euclideanModulo } = THREE.MathUtils;
+
+  const driftPetals = (t: number, dt: number) => {
+    const hostTop = host.getBoundingClientRect().top;
+    // once the hero has gone the camera stops following it, or petals would be seen edge-on
+    const viewY = Math.min(-hostTop, height);
+    const pageW = page.clientWidth;
+    const pageH = page.clientHeight;
+    const gust = 0.24 + 0.1 * Math.sin(t * 0.23) + 0.06 * Math.sin(t * 0.61 + 2);
+    camera.getWorldDirection(forward);
+    stage.updateWorldMatrix(true, false);
+
+    for (const d of drifters) {
+      d.v += (d.inertia * d.inertia * (breeze - d.s) - 2 * d.inertia * d.v) * dt;
+      d.s += d.v * dt;
+      d.u += (gust + Math.min(Math.abs(d.v), 2) * 0.8) * dt;
+      const w = smoothstep(d.s, d.release, d.release + 0.55);
+      d.out = false;
+      if (w === 0) continue;
+
+      const { u, phase } = d;
+      const { position, rotation } = d.floater.outer;
+      const swing = u * 0.9 + phase;
+
+      // the resting pose, as a place on the screen
+      stage.localToWorld(driftAt.copy(position));
+      const restDepth = tmpV.copy(driftAt).sub(camera.position).dot(forward);
+      driftAt.project(camera);
+      const restX = ((driftAt.x + 1) / 2) * width;
+      const restY = ((1 - driftAt.y) / 2) * height + hostTop;
+
+      // the open air: mostly down the page's margins, now and then carried across
+      const lane = 0.5 + d.side * 0.46 * Math.tanh(4 * Math.cos(Math.max(0, d.s - 0.6) * d.crossing));
+      const airX = lane + 0.045 * Math.sin(swing) + 0.025 * Math.sin(u * 0.53 + phase * 2.3);
+      // falling more slowly than the page passes; it re-enters from below, out of sight. A petal
+      // hangs a little higher at each end of its swing
+      const fall = euclideanModulo(d.y - d.rise * d.s + 0.3, 2.2) - 0.3;
+      const airY = fall + 0.035 * Math.sin(u * 0.41 + phase) + 0.016 * Math.cos(swing * 2);
+      // lifts clear of the cake first, then finds its own distance
+      const away = d.z + 0.9 * Math.sin(u * 0.31 + phase);
+      const airDepth = camera.position.z - lerp(1.9, away, smoothstep(d.s, 0.65, 1.4));
+
+      const depth = lerp(restDepth, airDepth, smoothstep(w, 0, 0.6));
+      const x = lerp(restX, airX * pageW, w);
+      const y = lerp(restY, airY * pageH, w);
+
+      // leaning into each swing, rolling over slowly
+      rotation.x += w * (0.75 * Math.sin(u * 0.67 + phase) + 0.3 * Math.sin(u * 1.43 + phase * 1.9));
+      rotation.y += w * (0.7 * Math.sin(u * 0.37 + phase * 0.7) + d.s * 0.55 * d.side);
+      rotation.z += w * 0.55 * Math.cos(swing);
+
+      stage.worldToLocal(pointAtDepth(x, y + viewY, depth, driftAt));
+      // in the air it turns about its middle, not its claw
+      petalMiddle.set(0, 0, d.size / 2).applyEuler(rotation);
+      position.copy(driftAt).addScaledVector(petalMiddle, -w);
+
+      const reach = (d.size * height) / (2 * depth * Math.tan(V_FOV / 2));
+      const onPage = y > -reach && y < pageH + reach;
+      d.out = onPage && (y - hostTop < reach || y - hostTop > height - reach);
+    }
+    for (const d of drifters) {
+      d.floater.outer.children[0].layers.set(d.out ? PETAL_LAYER : 0);
+    }
+    return viewY;
+  };
+
+  const renderPage = (viewY: number) => {
+    if (!pageCtx) return;
+    const any = drifters.some((d) => d.out);
+    if (!any && !pageDrawn) return;
+    pageCtx.clearRect(0, 0, page.width, page.height);
+    pageDrawn = any;
+    if (!any) return;
+
+    camera.layers.set(PETAL_LAYER);
+    renderer.shadowMap.autoUpdate = false;
+    // in bands of the hero canvas's height, which on phones is shorter than the screen
+    for (let top = 0; top < page.clientHeight; top += height) {
+      camera.setViewOffset(frameW, height, -frameLeft, viewY + top, width, height);
+      renderer.render(scene, camera);
+      pageCtx.drawImage(canvas, 0, Math.round(top * renderer.getPixelRatio()));
+    }
+    renderer.shadowMap.autoUpdate = true;
+    camera.layers.set(0);
+    setHeroView();
+    camera.updateProjectionMatrix();
+    renderer.clear();
+  };
+
   const renderFrame = () => {
     timer.update();
     const t = timer.getElapsed();
@@ -583,6 +761,8 @@ export function createPastryScene(
     }
     dust.rotation.y = Math.sin(t * 0.12) * 0.05;
 
+    renderPage(driftPetals(t, Math.min(timer.getDelta(), 0.05)));
+    if (!visible) return;
     placeWord();
     renderer.render(scene, camera);
   };
@@ -597,9 +777,7 @@ export function createPastryScene(
       timer.update();
     }
     visible = true;
-    renderer.setAnimationLoop(() => {
-      if (visible) renderFrame();
-    });
+    renderer.setAnimationLoop(renderFrame);
   };
 
   const stop = () => {
@@ -700,6 +878,9 @@ export function createPastryScene(
     setScroll: (p) => {
       scrollP = p;
     },
+    setBreeze: (screens) => {
+      breeze = screens;
+    },
     setPointer: (x, y) => {
       px = x;
       py = y;
@@ -710,6 +891,7 @@ export function createPastryScene(
     stop,
     dispose: () => {
       renderer.setAnimationLoop(null);
+      page.remove();
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (mesh.isMesh) {
