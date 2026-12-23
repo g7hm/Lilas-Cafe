@@ -774,6 +774,34 @@ export function createPastryScene(
     outer.children[0].scale.setScalar(worldR / gap.radius);
   };
 
+  /* A rose petal drifting across the stem of the first L, always nearer the camera than the
+     letter's face, so it passes in front of the type and never through it. */
+  const stemPetal = buildPetal(kit, 'deep');
+  stemPetal.geometry.computeBoundingSphere();
+  const STEM_PETAL_EM = 0.24; // petal length as a share of the type size
+  stemPetal.visible = false;
+  scene.add(stemPetal);
+  const stemPetalMid = new THREE.Vector3();
+  const placeStemPetal = (r: DOMRect, hostBox: DOMRect, em: number, baseline: number, depth: number, perPx: number) => {
+    const t = performance.now() / 1000;
+    const size = em * STEM_PETAL_EM * perPx; // world units
+    const reach = stemPetal.geometry.boundingSphere!.radius * 2;
+    stemPetal.scale.setScalar(size / reach);
+    // slow drift across the stem and back, a little rise and fall, tumbling as it goes
+    const x = r.left - hostBox.left + r.width * (0.36 + 0.12 * Math.sin(t * 0.33));
+    const y = baseline - em * (0.3 + 0.05 * Math.sin(t * 0.51 + 1.2));
+    // in front of the letter's face by more than the petal's own reach while it turns
+    pointAtDepth(x, y, depth - size * 0.75 - 0.04, stemPetal.position);
+    stemPetal.quaternion.copy(camera.quaternion);
+    stemPetal.rotateX(0.9 + 0.35 * Math.sin(t * 0.41));
+    stemPetal.rotateY(0.6 + 0.5 * Math.sin(t * 0.29 + 0.7));
+    stemPetal.rotateZ(2.2 + 0.4 * Math.sin(t * 0.37 + 2.1));
+    // turn about its middle, not the claw it grew from
+    stemPetalMid.copy(stemPetal.geometry.boundingSphere!.center).multiplyScalar(stemPetal.scale.x).applyQuaternion(stemPetal.quaternion);
+    stemPetal.position.sub(stemPetalMid);
+    stemPetal.visible = wordGroup.visible;
+  };
+
   const placeWord = () => {
     if (!word) return;
     const opacity = parseFloat(getComputedStyle(word.el).opacity);
@@ -797,6 +825,7 @@ export function createPastryScene(
       letter.scale.setScalar(fontPx * scaleK * perPx);
       for (const gap of gaps)
         if (i === gap.index) placeGapPiece(gap, r, hostBox, fontPx * scaleK, r.top - hostBox.top + word!.ascent * scaleK, depth);
+      if (i === 0) placeStemPetal(r, hostBox, fontPx * scaleK, r.top - hostBox.top + word!.ascent * scaleK, depth, perPx);
     });
   };
 

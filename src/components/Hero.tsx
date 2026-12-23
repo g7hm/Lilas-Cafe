@@ -4,7 +4,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '../lib/scroll';
 import { useOpenStatus } from '../hooks/useOpenStatus';
 import { createPastryScene } from '../lib/pastry/scene';
-import { Seal } from './Seal';
 import { ArrowDown, ArrowUpRight, FlowerMark } from './Icons';
 
 type HeroProps = {
@@ -103,11 +102,6 @@ export function Hero({ onReserve, onReady }: HeroProps) {
           '[data-hero="pour"]',
           { y: 36, autoAlpha: 0, rotate: 9, duration: 0.95 },
           0.72,
-        )
-        .from(
-          '[data-hero="seal"]',
-          { scale: 0.35, autoAlpha: 0, rotate: -80, duration: 1, ease: 'back.out(1.6)' },
-          0.86,
         )
         .from(
           '[data-hero="callout"]',
@@ -218,7 +212,6 @@ export function Hero({ onReserve, onReady }: HeroProps) {
         )
         .to('[data-hero="intro"]', { y: -64, autoAlpha: 0 }, 0)
         .to('[data-hero="pour"]', { y: -46, autoAlpha: 0 }, 0)
-        .to('[data-hero="seal"]', { y: -44, autoAlpha: 0 }, 0)
         .to('[data-hero="callout"]', { y: -18, autoAlpha: 0 }, 0)
         .to('[data-hero="rail"]', { autoAlpha: 0 }, 0)
         .to(
@@ -373,10 +366,6 @@ export function Hero({ onReserve, onReady }: HeroProps) {
           <span className="hero__callout-text">Piped daily, by hand</span>
           <span className="hero__callout-line" />
           <span className="hero__callout-num">02</span>
-        </div>
-
-        <div className="hero__seal" data-hero="seal" aria-hidden="true">
-          <Seal center="#C9738F" />
         </div>
 
         <div

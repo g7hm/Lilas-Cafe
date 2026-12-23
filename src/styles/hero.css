@@ -501,35 +501,6 @@
   transform: translate(-50%, -50%);
 }
 
-.hero__seal {
-  --d: 1.4;
-  position: absolute;
-  z-index: 4;
-  left: calc(50% - var(--hx-word-size) * 0.96 - 36px);
-  bottom: calc(var(--hx-word-size) * 0.3);
-  width: clamp(92px, 8.6vw, 128px);
-  rotate: -7deg;
-  filter: drop-shadow(0 14px 24px rgba(81, 64, 75, 0.24));
-  pointer-events: none;
-}
-
-.hero__seal .seal {
-  width: 100%;
-}
-
-.hero__seal .seal__disc {
-  fill: var(--hx-white);
-}
-
-.hero__seal .seal__rim,
-.hero__seal .seal__inner {
-  stroke: var(--hx-plum);
-}
-
-.hero__seal .seal__text {
-  fill: var(--hx-plum);
-}
-
 /* ---------- 3D pâtisserie canvas ---------- */
 
 /* The canvas spans the hero so the wordmark can be set inside the 3D scene; the pastry is
@@ -726,8 +697,7 @@
 .hero [data-hero='word-front'],
 .hero__pour,
 .hero__rail,
-.hero__callout,
-.hero__seal {
+.hero__callout {
   translate: calc(var(--mx, 0) * var(--d, 0) * 14px) calc(var(--my, 0) * var(--d, 0) * 9px);
 }
 
@@ -851,11 +821,6 @@
     display: none;
   }
 
-  .hero__seal {
-    left: var(--hx-edge);
-    bottom: calc(var(--hx-word-size) * 0.34);
-    width: 96px;
-  }
 }
 
 @media (max-width: 700px) {
@@ -957,11 +922,6 @@
     line-height: 1.4;
   }
 
-  .hero__seal {
-    left: 14px;
-    bottom: calc(var(--hx-word-size) * 0.32);
-    width: 74px;
-  }
 
   .hero__foot {
     gap: 0.8rem;
@@ -1013,8 +973,7 @@
   .hero [data-hero='word-front'],
   .hero__pour,
   .hero__rail,
-  .hero__callout,
-  .hero__seal {
+  .hero__callout {
     translate: none !important;
   }
 
