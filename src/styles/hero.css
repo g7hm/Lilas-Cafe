@@ -370,11 +370,12 @@
   color: var(--hx-plum);
 }
 
-/* Picked up off the page: the card straightens and lifts, its flower turns, the latte is underlined.
-   GSAP owns the card's transform and writes scale/rotate inline, hence !important. */
+/* Picked up off the page: the card straightens and its shadow deepens, its flower turns, the latte is
+   underlined. GSAP owns the card's transform and writes rotate inline, hence !important. The card never
+   changes size and keeps its own layer: otherwise its text is redrawn, and jitters, on every frame. */
 .hero__pour {
+  will-change: transform, rotate, translate;
   transition:
-    scale 0.7s var(--ease-out),
     rotate 0.7s var(--ease-out),
     box-shadow 0.7s var(--ease-out);
 }
@@ -391,7 +392,6 @@
 
 @media (hover: hover) {
   .hero__pour:hover {
-    scale: 1.045 !important;
     rotate: 2.6deg !important;
     box-shadow:
       0 44px 74px -26px rgba(81, 64, 75, 0.5),
