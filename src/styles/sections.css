@@ -1532,6 +1532,30 @@
   letter-spacing: 0.01em;
 }
 
+.footer__maker a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding-block: 0.3rem;
+  font-weight: 700;
+  color: var(--on-dark);
+  transition: color 0.3s var(--ease-out);
+}
+
+.footer__maker a:hover {
+  color: var(--blush);
+}
+
+.footer__maker svg {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.4s var(--ease-out);
+}
+
+.footer__maker a:hover svg {
+  transform: translate(2px, -2px);
+}
+
 .footer__top-btn {
   display: inline-flex;
   align-items: center;

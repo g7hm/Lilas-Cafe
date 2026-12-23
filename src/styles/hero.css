@@ -370,6 +370,43 @@
   color: var(--hx-plum);
 }
 
+/* Picked up off the page: the card straightens and lifts, its flower turns, the latte is underlined.
+   GSAP owns the card's transform and writes scale/rotate inline, hence !important. */
+.hero__pour {
+  transition:
+    scale 0.7s var(--ease-out),
+    rotate 0.7s var(--ease-out),
+    box-shadow 0.7s var(--ease-out);
+}
+
+.pour__stub svg {
+  transition: rotate 0.9s var(--ease-out);
+}
+
+.pour__name em {
+  width: fit-content;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.6s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .hero__pour:hover {
+    scale: 1.045 !important;
+    rotate: 2.6deg !important;
+    box-shadow:
+      0 44px 74px -26px rgba(81, 64, 75, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+
+  .hero__pour:hover .pour__stub svg {
+    rotate: 180deg;
+  }
+
+  .hero__pour:hover .pour__name em {
+    background-size: 100% 1px;
+  }
+}
+
 /* ---------- Stage: word, annotations, seal ---------- */
 
 .hero__stage {

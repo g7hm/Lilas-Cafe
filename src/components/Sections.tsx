@@ -260,27 +260,58 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
 export function Philosophy() {
   return (
     <section className="philosophy section" id="philosophy" aria-labelledby="philosophy-title">
-      <span className="philosophy__bloom philosophy__bloom--one" aria-hidden="true" data-parallax="8">
-        <FlowerMark petals={6} />
-      </span>
       <span className="philosophy__bloom philosophy__bloom--two" aria-hidden="true" data-parallax="-6">
         <FlowerMark />
       </span>
       <div className="container philosophy__inner">
-        <p className="eyebrow" data-reveal>
-          Our philosophy <FlowerMark />
-        </p>
-        <h2 className="philosophy__statement" id="philosophy-title" data-title aria-label="Good coffee. Great company. Beautiful little moments.">
-          <span className="philosophy__line" data-title-line>
-            Good coffee.
-          </span>
-          <span className="philosophy__line philosophy__line--indent" data-title-line>
-            Great company.
-          </span>
-          <span className="philosophy__line" data-title-line>
-            Beautiful <em>little moments.</em>
-          </span>
-        </h2>
+        <div className="philosophy__stage">
+          <div>
+            <p className="eyebrow" data-reveal>
+              Our philosophy <FlowerMark />
+            </p>
+            <h2 className="philosophy__statement" id="philosophy-title" data-title aria-label="Good coffee. Great company. Beautiful little moments.">
+              <span className="philosophy__line" data-title-line>
+                Good coffee.
+              </span>
+              <span className="philosophy__line philosophy__line--indent" data-title-line>
+                Great company.
+              </span>
+              <span className="philosophy__line" data-title-line>
+                Beautiful <em>little moments.</em>
+              </span>
+            </h2>
+          </div>
+          <figure className="philosophy__photo" data-parallax-scope>
+            <div className="philosophy__frame">
+              <img
+                src={img('founders', 880)}
+                srcSet={imgSrcSet('founders', [480, 880])}
+                sizes="(max-width: 899px) 70vw, 26vw"
+                width="880"
+                height="1100"
+                alt="Camille and Théo, arms folded and smiling, outside their café"
+                loading="lazy"
+                decoding="async"
+                data-reveal="image"
+              />
+            </div>
+            <img
+              className="philosophy__lattes"
+              src={img('philosophy', 480)}
+              srcSet={imgSrcSet('philosophy', [240, 480])}
+              sizes="170px"
+              width="480"
+              height="480"
+              alt="Three friends raising their lattes together, seen from above"
+              loading="lazy"
+              decoding="async"
+              data-reveal="scale"
+            />
+            <span className="philosophy__bloom philosophy__bloom--one" aria-hidden="true" data-parallax="8">
+              <FlowerMark petals={6} />
+            </span>
+          </figure>
+        </div>
         <div className="philosophy__foot" data-reveal>
           <FlowerMark />
           <p>
@@ -711,6 +742,12 @@ export function Footer({ onReserve }: { onReserve: () => void }) {
           <p>© {new Date().getFullYear()} Lilas Café &amp; Pâtisserie. Made with love in Notting Hill.</p>
           <p className="footer__credits">
              <span>Life looks better in pastel.</span>
+          </p>
+          <p className="footer__maker">
+            Made by{' '}
+            <a href={SITE.maker.href} target="_blank" rel="noreferrer">
+              {SITE.maker.name} <ArrowUpRight />
+            </a>
           </p>
           <button type="button" className="footer__top-btn" onClick={scrollToTop}>
             Back to top <ArrowUp />

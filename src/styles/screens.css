@@ -378,7 +378,7 @@
 
   /* ---------- Philosophy ---------- */
   .philosophy__statement {
-    font-size: min(clamp(3.1rem, 7.6vw, 7.4rem), 13vh);
+    font-size: min(clamp(3.1rem, 6.6vw, 6.3rem), 13vh);
   }
 
   /* ---------- Visit ---------- */

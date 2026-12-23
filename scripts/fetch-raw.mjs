@@ -21,6 +21,8 @@ const manifest = {
   'menu-bakes': pexels('8105123/pexels-photo-8105123.jpeg')(1600),
   'specials-drink': pexels('37394652/pexels-photo-37394652/free-photo-of-elegant-tea-setting-with-lilacs-and-macarons.jpeg')(1600),
   'specials-sweet': pexels('30803651/pexels-photo-30803651/free-photo-of-delicious-lavender-cupcake-with-creamy-frosting.jpeg')(1600),
+  founders: pexels('6205486/pexels-photo-6205486.jpeg')(1600),
+  philosophy: pexels('41340828/pexels-photo-41340828/free-photo-of-three-friends-enjoying-lattes-at-a-cafe.jpeg')(1600),
   'gallery-1': pexels('5490921/pexels-photo-5490921.jpeg')(1800),
   'gallery-2': pexels('36289435/pexels-photo-36289435.jpeg')(1400),
   'gallery-3': pexels('16534784/pexels-photo-16534784/free-photo-of-close-up-of-a-glass-of-cafe-latte-on-a-pink-chair.jpeg')(1400),

@@ -15,6 +15,7 @@ export const SITE = {
     { label: 'Pinterest', href: 'https://www.pinterest.com/' },
     { label: 'TikTok', href: 'https://www.tiktok.com/' },
   ],
+  maker: { name: 'Goutham', href: 'https://github.com/g7hm' },
 } as const;
 
 export type DayHours = {

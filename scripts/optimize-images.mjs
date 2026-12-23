@@ -29,6 +29,9 @@ const jobs = [
   // Specials
   { name: 'specials-drink', src: 'specials-drink.jpg', widths: [640, 960], aspect: [4, 5], crop: [0.14, 0, 0.66, 1], quality: 80 },
   { name: 'specials-sweet', src: 'specials-sweet.jpg', widths: [520, 800], aspect: [1, 1], crop: [0.03, 0.27, 0.9, 0.6], quality: 80 },
+  // Philosophy
+  { name: 'founders', src: 'founders.jpg', widths: [480, 880], aspect: [4, 5], crop: [0.055, 0.15, 0.87, 0.725], quality: 80 },
+  { name: 'philosophy', src: 'philosophy.jpg', widths: [240, 480], aspect: [1, 1], crop: [0.12, 0.22, 0.76, 0.57], quality: 80 },
   // Gallery
   { name: 'gallery-1', src: 'gallery-1.jpg', widths: [960, 1600], aspect: [16, 10], position: 'attention', quality: 80 },
   { name: 'gallery-2', src: 'gallery-2.jpg', widths: [640, 1000], aspect: [4, 5], position: 'attention', quality: 80 },

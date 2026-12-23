@@ -19,6 +19,8 @@ Images were resized, cropped and converted to WebP for the web.
 | Menu — Fresh Bakes | Croissants and strawberries on a tray | Pexels photo [8105123](https://www.pexels.com/photo/8105123/) |
 | The Lilac Hour — tea | Tea and macarons beneath lilac | Pexels photo [37394652](https://www.pexels.com/photo/37394652/) |
 | The Lilac Hour — sweet | Cupcake piped with lavender cream | Pexels photo [30803651](https://www.pexels.com/photo/30803651/) |
+| Our philosophy | Two café owners (stock models, standing in for the fictional Camille & Théo) | Pexels photo [6205486](https://www.pexels.com/photo/6205486/) |
+| Our philosophy | Three friends raising lattes | Pexels photo [41340828](https://www.pexels.com/photo/41340828/) |
 | Our space — 1 | Arched windows and hanging palms | Pexels photo [5490921](https://www.pexels.com/photo/5490921/) |
 | Our space — 2 | Blush panelling and sage staircase | Pexels photo [36289435](https://www.pexels.com/photo/36289435/) |
 | Our space — 3 | Iced latte on a pink café chair | Pexels photo [16534784](https://www.pexels.com/photo/16534784/) |
