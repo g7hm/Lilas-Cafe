@@ -15,6 +15,12 @@ export type PastryScene = {
   /** Plays the centrepiece entrance. Returns the timeline so the hero can offset it. */
   intro: () => gsap.core.Timeline;
   setScroll: (progress: number) => void;
+  /**
+   * Renders this element's word inside the scene, locked every frame to where the page lays it
+   * out (and wherever its GSAP motion moves it). Returns false when it cannot, so the page keeps
+   * showing its own text.
+   */
+  attachWord: (element: HTMLElement) => boolean;
   /** Already-smoothed pointer influence in [-1, 1], driven by the hero. */
   setPointer: (x: number, y: number) => void;
   resize: () => void;
@@ -152,7 +158,7 @@ export function createPastryScene(
       kit.materials.glaze.envMapIntensity = 1.35;
       kit.materials.glaze.needsUpdate = true;
       scene.environmentRotation.set(0, -0.9, 0);
-      if (!running) renderer.render(scene, camera);
+      if (!running) renderFrameStatic();
     })
     .catch(() => {
       // file:// builds cannot fetch: the generated studio stays
@@ -303,12 +309,12 @@ export function createPastryScene(
     depth: 0.2,
   });
 
-  // single mint macaron, clustered under the stack: clear of the wordmark and its
-  // callout so it never reads as sliced by the front letters
+  // single mint macaron, drifting in front of the wordmark's first letters: the type sits
+  // between it and the cake, and it shades the letterforms beneath it
   addFloater(buildMacaron(kit, 'mint'), {
-    pos: [-0.98, 0.78, 1.0],
+    pos: [-1.38, -0.08, 2.35],
     rot: [0.36, 0.5, 0.56],
-    scale: 0.3,
+    scale: 0.24,
     bob: 0.075,
     speed: 1.15,
     phase: 2.3,
@@ -321,7 +327,8 @@ export function createPastryScene(
     { pos: [-1.96, 0.98, 0.85], rot: [0.9, 0.8, 0.3], s: 0.42, deep: true, phase: 0.2 },
     { pos: [-0.76, 2.32, 0.3], rot: [-0.5, 2.1, 0.7], s: 0.36, phase: 1.1 },
     { pos: [1.72, 0.2, 0.55], rot: [1.2, 3.6, 0.4], s: 0.4, deep: true, phase: 2.0 },
-    { pos: [0.34, -1.3, 1.1], rot: [0.4, 5.1, 0.5], s: 0.34, phase: 3.3 },
+    // in front of the wordmark, over the foot of the A
+    { pos: [0.05, -1.12, 2.3], rot: [0.4, 5.1, 0.5], s: 0.3, phase: 3.3 },
     { pos: [-1.28, -1.08, 0.6], rot: [1.1, 2.6, 0.3], s: 0.3, deep: true, phase: 4.1 },
     { pos: [1.7, 1.55, 0.0], rot: [0.7, 4.2, 0.8], s: 0.36, phase: 5.0 },
     { pos: [-0.12, 1.92, 1.2], rot: [1.3, 1.1, 0.2], s: 0.27, phase: 5.7 },
@@ -409,14 +416,103 @@ export function createPastryScene(
     const dprCap = narrow ? 1.75 : 2;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     renderer.setSize(width, height, false);
-    const aspect = width / height;
+    // The canvas spans the whole hero so the wordmark can live in the scene, but the pastry is
+    // framed in the part right of --hx-frame-left: the camera is fitted to that frame and the
+    // view is extended leftwards over the rest of the canvas.
+    const framePct = parseFloat(getComputedStyle(host).getPropertyValue('--hx-frame-left')) || 0;
+    const frameLeft = (width * framePct) / 100;
+    const frameW = Math.max(1, width - frameLeft);
+    const aspect = frameW / height;
     camera.aspect = aspect;
     const visibleH = Math.max(FIT_HALF_H * 2, (FIT_HALF_W * 2) / aspect);
     const dist = visibleH / 2 / Math.tan(V_FOV / 2);
     camera.position.set(0, LOOK_Y + 1.45, dist);
     camera.lookAt(0, LOOK_Y, 0);
+    if (frameLeft > 0) camera.setViewOffset(frameW, height, -frameLeft, 0, width, height);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
-    if (!running) renderer.render(scene, camera);
+    camera.updateMatrixWorld();
+    if (word) drawWord();
+    if (!running) renderFrameStatic();
+  };
+
+  /* ---------------- the wordmark, set in the scene ----------------
+     A lit, shadow-catching, shadow-casting letterform just in front of the cake: macarons
+     that float nearer the camera pass in front of it and shade it, and it shades the glaze. */
+  const WORD_ANCHOR = new THREE.Vector3(0.1, -0.45, 1.78);
+  const wordCanvas = document.createElement('canvas');
+  const wordTexture = new THREE.CanvasTexture(wordCanvas);
+  wordTexture.colorSpace = THREE.SRGBColorSpace;
+  wordTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const wordMat = new THREE.MeshStandardMaterial({
+    map: wordTexture,
+    transparent: true,
+    alphaTest: 0.04,
+    roughness: 0.58,
+    metalness: 0,
+    envMapIntensity: 0.6,
+  });
+  const wordMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), wordMat);
+  wordMesh.castShadow = true;
+  wordMesh.receiveShadow = true;
+  wordMesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+    depthPacking: THREE.RGBADepthPacking,
+    map: wordTexture,
+    alphaTest: 0.5,
+  });
+  wordMesh.visible = false;
+  scene.add(wordMesh);
+  let word: { el: HTMLElement; range: Range } | null = null;
+  const tmpV = new THREE.Vector3();
+  const tmpDir = new THREE.Vector3();
+  const forward = new THREE.Vector3();
+
+  const drawWord = () => {
+    if (!word) return;
+    const style = getComputedStyle(word.el);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * 1.5;
+    const ctx = wordCanvas.getContext('2d')!;
+    const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    ctx.font = font;
+    ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+    const text = word.el.textContent ?? '';
+    const m = ctx.measureText(text);
+    // match the text's inline box exactly: advance width by font ascent + descent
+    const w = Math.ceil(m.width);
+    const h = Math.ceil(m.fontBoundingBoxAscent + m.fontBoundingBoxDescent);
+    wordCanvas.width = Math.ceil(w * dpr);
+    wordCanvas.height = Math.ceil(h * dpr);
+    ctx.scale(dpr, dpr);
+    ctx.font = font;
+    ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+    ctx.fillStyle = style.getPropertyValue('--hx-word-ink').trim() || '#4e3d48';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(text, 0, m.fontBoundingBoxAscent);
+    wordTexture.needsUpdate = true;
+  };
+
+  const placeWord = () => {
+    if (!word) return;
+    const host_ = host.getBoundingClientRect();
+    const r = word.range.getBoundingClientRect();
+    const opacity = parseFloat(getComputedStyle(word.el).opacity);
+    wordMesh.visible = r.width > 0 && opacity > 0.01;
+    if (!wordMesh.visible) return;
+    wordMat.opacity = opacity;
+    camera.getWorldDirection(forward);
+    const depth = tmpV.copy(WORD_ANCHOR).sub(camera.position).dot(forward);
+    const cx = r.left + r.width / 2 - host_.left;
+    const cy = r.top + r.height / 2 - host_.top;
+    tmpDir.set((cx / width) * 2 - 1, -(cy / height) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
+    wordMesh.position.copy(camera.position).addScaledVector(tmpDir, depth / tmpDir.dot(forward));
+    wordMesh.quaternion.copy(camera.quaternion);
+    const perPx = (2 * depth * Math.tan(V_FOV / 2)) / height;
+    wordMesh.scale.set(r.width * perPx, r.height * perPx, 1);
+  };
+
+  const renderFrameStatic = () => {
+    placeWord();
+    renderer.render(scene, camera);
   };
 
   /* ---------------- motion state ---------------- */
@@ -445,12 +541,13 @@ export function createPastryScene(
     }
     dust.rotation.y = Math.sin(t * 0.12) * 0.05;
 
+    placeWord();
     renderer.render(scene, camera);
   };
 
   const start = () => {
     if (reducedMotion) {
-      renderer.render(scene, camera);
+      renderFrameStatic();
       return;
     }
     if (!running) {
@@ -468,7 +565,7 @@ export function createPastryScene(
   };
 
   const renderOnce = () => {
-    renderer.render(scene, camera);
+    renderFrameStatic();
   };
 
   const intro = () => {
@@ -495,8 +592,23 @@ export function createPastryScene(
 
   resize();
 
+  const attachWord = (element: HTMLElement) => {
+    const hostBox = host.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    // the word must lie on the canvas, or part of it would vanish
+    if (box.left < hostBox.left - 1 || box.right > hostBox.right + 1 || box.bottom > hostBox.bottom + 1) return false;
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    word = { el: element, range };
+    drawWord();
+    placeWord();
+    if (!running) renderFrameStatic();
+    return true;
+  };
+
   return {
     intro,
+    attachWord,
     setScroll: (p) => {
       scrollP = p;
     },
@@ -524,6 +636,8 @@ export function createPastryScene(
       envTexture.dispose();
       hdrTexture?.dispose();
       poolTexture.dispose();
+      wordTexture.dispose();
+      wordMesh.customDepthMaterial?.dispose();
       renderer.dispose();
       if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss();
     },

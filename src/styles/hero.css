@@ -532,14 +532,23 @@
 
 /* ---------- 3D pâtisserie canvas ---------- */
 
+/* The canvas spans the hero so the wordmark can be set inside the 3D scene; the pastry is
+   still framed right of --hx-frame-left (read by lib/pastry/scene.ts). */
 .hero__canvas {
+  --hx-frame-left: 34%;
   position: absolute;
   z-index: 2;
   top: var(--hx-canvas-top);
   right: 0;
   bottom: 0;
-  left: 34%;
+  left: 0;
   pointer-events: none;
+}
+
+/* While the scene draws the word, the page's own copies only hold its place and motion. */
+.hero--gl-word .hero__word {
+  color: transparent;
+  text-shadow: none;
 }
 
 .hero__canvas canvas {
@@ -767,7 +776,7 @@
   }
 
   .hero__canvas {
-    left: 40%;
+    --hx-frame-left: 40%;
   }
 
   .hero__lede {
@@ -823,7 +832,7 @@
   }
 
   .hero__canvas {
-    left: 0;
+    --hx-frame-left: 0%;
     bottom: 44px;
   }
 

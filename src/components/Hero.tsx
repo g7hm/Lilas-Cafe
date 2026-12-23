@@ -40,6 +40,13 @@ export function Hero({ onReserve, onReady }: HeroProps) {
     }
 
     let readyFrame = 0;
+    let alive = true;
+
+    // Set the wordmark inside the 3D scene once its face has loaded, so the canvas copy matches.
+    const wordEl = hero.querySelector<HTMLElement>('[data-hero="word"]');
+    document.fonts.ready.then(() => {
+      if (alive && wordEl && scene.attachWord(wordEl)) hero.classList.add('hero--gl-word');
+    });
 
     const ctx = gsap.context(() => {
       /* ---------- centrepiece entrance + scroll response (Three.js) ---------- */
@@ -238,6 +245,8 @@ export function Hero({ onReserve, onReady }: HeroProps) {
     window.addEventListener('resize', onResize);
 
     return () => {
+      alive = false;
+      hero.classList.remove('hero--gl-word');
       window.cancelAnimationFrame(readyFrame);
       ctx.revert();
       scene.dispose();
