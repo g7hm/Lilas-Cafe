@@ -5,14 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import wordmarkGlyphs from './wordmark-glyphs.json';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createPastryKit } from './materials';
-import {
-  buildBlossom,
-  buildCake,
-  buildMacaron,
-  buildPetal,
-  buildPistachio,
-  frostCake,
-} from './builders';
+import { buildMacaron, buildPetal, buildPlate, buildRaspberry } from './builders';
 import { createDepthOfField } from './dof';
 import { mulberry32 } from './shapes';
 
@@ -334,16 +327,42 @@ export function createPastryScene(
       if (!running) renderFrameStatic();
     })
     .catch(() => {});
-  // Frosted cake body (scripts/blender/cake.py: knife ridges, pulled-up lip, AO on its plate).
+  // The centrepiece: a photogrammetry scan of a real raspberry tartelette ("Raspberry cake" by
+  // Emm edemaistre, CC BY 4.0; centred and scaled by scripts/blender/scan_tart.py), standing on
+  // the plate with its own photographed crust and icing sugar.
+  const TART_DIAMETER = 2.05;
   new GLTFLoader()
-    .loadAsync(new URL('models/cake.glb', document.baseURI).href)
+    .loadAsync(new URL('models/tart_scan.glb', document.baseURI).href)
     .then((gltf) => {
-      const geo = (gltf.scene.getObjectByName('CakeBody') as THREE.Mesh | undefined)?.geometry;
-      const body = cake.getObjectByName('cakeBody') as THREE.Mesh | undefined;
-      if (disposed || !geo || !body) return;
-      body.geometry.dispose();
-      body.geometry = frostCake(geo);
-      modelGeometries.push(body.geometry);
+      if (disposed) return;
+      const tart = gltf.scene;
+      tart.scale.setScalar(TART_DIAMETER);
+      tart.rotation.y = 2.4; // the fullest side of the berry dome to the camera
+      tart.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.castShadow = m.receiveShadow = true;
+        // the scan ships unlit; light it, keeping its photograph as the colour
+        const map = (m.material as THREE.MeshBasicMaterial).map;
+        (m.material as THREE.Material).dispose();
+        if (map) map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        const mat = new THREE.MeshPhysicalMaterial({
+          map,
+          // the photograph already holds real light: part of it shows through unshaded, so the
+          // crust stays golden and the berries red under the scene's restrained pastel key
+          emissiveMap: map,
+          emissive: 0x6b6b6b,
+          // icing sugar on the berries and a short crust: matte, the berries' juice catching the key
+          roughness: 0.58,
+          clearcoat: 0.12,
+          clearcoatRoughness: 0.45,
+          side: THREE.DoubleSide,
+        });
+        m.material = mat;
+        if (map) scanMaterials.push(map as unknown as THREE.Material);
+        modelGeometries.push(m.geometry);
+      });
+      cake.add(tart);
       if (!running) renderFrameStatic();
     })
     .catch(() => {});
@@ -384,8 +403,8 @@ export function createPastryScene(
   fill.position.set(4.6, 0.6, 4.8);
   scene.add(fill);
 
-  /* ---------------- centrepiece: le Jardin Pistache ---------------- */
-  const cake = buildCake(kit);
+  /* ---------------- centrepiece: tartelette aux framboises ---------------- */
+  const cake = buildPlate(kit);
   const CAKE_SCALE = 1;
   cake.position.set(0.12, -0.88, 0.12);
   cake.rotation.set(0.08, -0.34, 0.06);
@@ -559,40 +578,28 @@ export function createPastryScene(
     });
   });
 
-  // split pistachios
-  const nuts: Array<{ pos: [number, number, number]; rot: [number, number, number]; s: number; phase: number }> = [
-    { pos: [-1.16, 2.3, 0.25], rot: [0.3, 0.9, 0.5], s: 1.05, phase: 0.6 },
-    { pos: [1.72, 0.56, 0.45], rot: [1.2, 0.2, -0.4], s: 1.0, phase: 1.8 },
+  // loose raspberries (the coded berry, replaced by the scan once loaded)
+  const berries: Array<{ pos: [number, number, number]; rot: [number, number, number]; s: number; phase: number }> = [
+    { pos: [-1.16, 2.3, 0.25], rot: [0.3, 0.9, 0.5], s: 0.85, phase: 0.6 },
+    { pos: [1.72, 0.56, 0.45], rot: [1.2, 0.2, -0.4], s: 0.95, phase: 1.8 },
     // floats in the first L's counter (see the counter fits below)
-    { pos: [-1.98, 0.04, 0.35], rot: [0.7, 2.2, 0.2], s: 0.95, phase: 2.7 },
-    { pos: [0.86, -1.24, 0.9], rot: [0.2, 1.4, 0.6], s: 1.0, phase: 3.9 },
-    { pos: [1.34, -1.02, 1.1], rot: [2.2, 0.5, 0.3], s: 0.9, phase: 4.8 },
+    { pos: [-1.98, 0.04, 0.35], rot: [0.7, 2.2, 0.2], s: 0.9, phase: 2.7 },
+    { pos: [1.34, -1.02, 1.1], rot: [2.2, 0.5, 0.3], s: 0.8, phase: 4.8 },
+    { pos: [1.85, -0.42, 0.65], rot: [0.55, 0.7, -0.45], s: 0.9, phase: 1.2 },
   ];
-  nuts.forEach((n) => {
-    addFloater(buildPistachio(kit), {
-      pos: n.pos,
-      rot: n.rot,
-      scale: n.s,
+  berries.forEach((b, i) => {
+    addFloater(buildRaspberry(kit, 31 + i * 7), {
+      pos: b.pos,
+      rot: b.rot,
+      scale: b.s,
       bob: 0.08,
       speed: 1.1,
-      phase: n.phase,
+      phase: b.phase,
       sway: 0.12,
       depth: 0.16,
     });
   });
-  const counterNut = floaters.find((f) => f.baseX === -1.98)!;
-
-  // edible blossom
-  addFloater(buildBlossom(kit), {
-    pos: [1.78, -0.42, 0.65],
-    rot: [0.55, 0.7, -0.45],
-    scale: 1.05,
-    bob: 0.06,
-    speed: 0.95,
-    phase: 1.2,
-    sway: 0.12,
-    depth: 0.18,
-  });
+  const counterBerry = floaters.find((f) => f.baseX === -1.98)!;
 
   /* ---------------- sugar dust & crumbs ---------------- */
   const dustCount = narrow ? 34 : 58;
@@ -787,7 +794,7 @@ export function createPastryScene(
   type CounterFit = { floater: Floater; nth: number; radius: number; phase: number; speed: number };
   const counterFits: CounterFit[] = [
     { floater: gapFloater, nth: 2, radius: 1.03, phase: 2.3, speed: 1.15 }, // macaron: disc 1, half-height 0.25
-    { floater: counterNut, nth: 1, radius: 0.24, phase: 2.7, speed: 1.1 }, // split pistachio
+    { floater: counterBerry, nth: 1, radius: 0.26, phase: 2.7, speed: 1.1 }, // raspberry
   ];
   const gaps: Array<CounterFit & { index: number; cx: number; cy: number; R: number }> = [];
   const gapWorld = new THREE.Vector3();

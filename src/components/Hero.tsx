@@ -359,7 +359,7 @@ export function Hero({ onReserve, onReady }: HeroProps) {
         <div className="hero__callout hero__callout--a" data-hero="callout" aria-hidden="true">
           <span className="hero__callout-num">01</span>
           <span className="hero__callout-line" />
-          <span className="hero__callout-text">Le Jardin Pistache</span>
+          <span className="hero__callout-text">Tartelette framboise</span>
         </div>
 
         <div className="hero__callout hero__callout--b" data-hero="callout" aria-hidden="true">
