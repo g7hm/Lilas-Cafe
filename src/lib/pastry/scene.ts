@@ -191,7 +191,7 @@ export function createPastryScene(
       hdrTexture = hdr;
       scene.environment = hdr;
       // the studio's softboxes do most of the lighting, as in a food shoot
-      scene.environmentIntensity = 0.62;
+      scene.environmentIntensity = 0.5;
       scene.environmentRotation.set(0, -0.9, 0);
       if (!running) renderFrameStatic();
     })
@@ -266,10 +266,10 @@ export function createPastryScene(
   scene.add(root);
 
   /* ---------------- lights ---------------- */
-  const hemi = new THREE.HemisphereLight(0xfff4ea, 0xe7b8c4, 0.22);
+  const hemi = new THREE.HemisphereLight(0xfff4ea, 0xe7b8c4, 0.12);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xfff2e2, 2.5);
+  const key = new THREE.DirectionalLight(0xfff2e2, 2.9);
   key.position.set(-1.9, 7.4, 4.0);
   key.target.position.set(0, 0.1, 0);
   key.castShadow = true;
@@ -291,7 +291,7 @@ export function createPastryScene(
   rim.position.set(4.8, 3.4, -4.2);
   scene.add(rim);
 
-  const fill = new THREE.DirectionalLight(0xcfe8d2, 0.7);
+  const fill = new THREE.DirectionalLight(0xcfe8d2, 0.5);
   fill.position.set(4.6, 0.6, 4.8);
   scene.add(fill);
 
