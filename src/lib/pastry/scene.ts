@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { Font } from 'three/addons/loaders/FontLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import wordmarkGlyphs from './wordmark-glyphs.json';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createPastryKit } from './materials';
@@ -8,6 +10,8 @@ import { buildPetal } from './builders';
 import { mulberry32 } from './shapes';
 
 export type PastryScene = {
+  /** Settles once every model has loaded (or failed), so the entrance never plays with pieces missing. */
+  ready: Promise<void>;
   /** Plays the centrepiece entrance. Returns the timeline so the hero can offset it. */
   intro: () => gsap.core.Timeline;
   setScroll: (progress: number) => void;
@@ -41,6 +45,7 @@ type Floater = {
   phase: number;
   sway: number;
   depth: number;
+  spin: number;
   /** entrance offset, added on top of the resting pose and tweened to zero by intro() */
   enter: { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number };
 };
@@ -60,6 +65,7 @@ type Drifter = {
   side: number;
   y: number;
   rise: number;
+  crossing: number;
   z: number;
   /** drawn on the page layer this frame, past the hero's edges */
   out: boolean;
@@ -81,7 +87,25 @@ type FloaterOptions = {
   phase?: number;
   sway?: number;
   depth?: number;
+  /** a slow turn about its own vertical axis, radians per second, so its volume reads */
+  spin?: number;
 };
+
+/** file:// pages cannot fetch: the build also writes each model as a script that registers its bytes (scripts/inline-build.mjs). */
+function loadModelScript(name: string): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = `models/${name}.glb.js`;
+    script.onload = () => {
+      script.remove();
+      const b64 = (window as unknown as { __lilasModels?: Record<string, string> }).__lilasModels?.[name];
+      if (!b64) return reject(new Error(`model ${name} did not register`));
+      resolve(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer);
+    };
+    script.onerror = () => reject(new Error(`model ${name} failed to load`));
+    document.head.appendChild(script);
+  });
+}
 
 /* ------------------------------------------------------------------ */
 /*  Studio environment (softboxes rendered into a PMREM cube map)      */
@@ -189,49 +213,88 @@ export function createPastryScene(
       // file:// builds cannot fetch: the generated studio stays
     });
 
-  /* ---------------- photographed pâtisserie ----------------
-     Every pastry is a real photograph: cut out of free Pexels shots (CREDITS.md) and set in the
-     scene as a card that always faces the camera. Its pixels go to the screen untouched (no
-     lighting, no tone mapping), so crust, gloss and crumb stay exactly as photographed; the
-     scene supplies only depth, occlusion by the letters and motion. */
-  const textureLoader = new THREE.TextureLoader();
-  const photoGeometry = new THREE.PlaneGeometry(1, 1);
-  const photoTextures: THREE.Texture[] = [];
-  const cards: THREE.Mesh[] = [];
-  /** A photo card `height` tall, centred on its group unless `lift` raises it (e.g. to stand on the table). */
-  const photo = (name: string, aspect: number, height: number, lift = 0) => {
-    const group = new THREE.Group();
-    const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, visible: false });
-    const card = new THREE.Mesh(photoGeometry, material);
-    card.scale.set(height * aspect, height, 1);
-    card.position.y = lift;
-    group.add(card);
-    cards.push(card);
-    textureLoader
-      .loadAsync(new URL(`images/pastry/${name}.webp`, document.baseURI).href)
-      .then((tex) => {
-        if (disposed) return tex.dispose();
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        material.map = tex;
-        material.visible = true;
-        material.needsUpdate = true;
-        photoTextures.push(tex);
-        if (!running) renderFrameStatic();
-      })
-      .catch(() => {});
-    return group;
-  };
-  // each card turns to face the camera every frame, keeping only its own tilt in the picture plane
-  const cardTurn = new THREE.Quaternion();
-  const faceCamera = () => {
-    for (const card of cards) {
-      const holder = card.parent!;
-      holder.updateWorldMatrix(true, false);
-      holder.getWorldQuaternion(cardTurn).invert();
-      card.quaternion.copy(cardTurn).multiply(camera.quaternion);
-      card.rotateZ(holder.parent?.rotation.z ?? 0);
+  /* ---------------- the pâtisserie: real 3D models ----------------
+     Prepared in Blender (scripts/blender/prep_*.py) and compressed with meshopt; sources and
+     licences in CREDITS.md. The scene lights every piece, so it turns, catches the key light and
+     passes behind the letters as a solid object. Each file names its parts and every part is
+     shaded here, in the house palette; a scanned surface's own maps are kept. */
+  const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const sources = new Map<string, Promise<THREE.Object3D>>();
+  const fetchModel = (name: string) => {
+    let source = sources.get(name);
+    if (!source) {
+      source = (
+        location.protocol === 'file:'
+          ? loadModelScript(name).then((buffer) => gltfLoader.parseAsync(buffer, ''))
+          : gltfLoader.loadAsync(new URL(`models/${name}.glb`, document.baseURI).href)
+      ).then((gltf) => gltf.scene);
+      sources.set(name, source);
     }
+    return source;
+  };
+  const frosting = { roughness: 0.62, sheen: 0.7, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xffffff) };
+  const shades: Record<string, THREE.MeshPhysicalMaterial> = {
+    body: new THREE.MeshPhysicalMaterial({ color: 0xf5d3db, ...frosting }),
+    shell: new THREE.MeshPhysicalMaterial({ color: 0xfff4ec, ...frosting }),
+    piping: new THREE.MeshPhysicalMaterial({ color: 0x9fc4a6, ...frosting, roughness: 0.5 }),
+    cherry: new THREE.MeshPhysicalMaterial({ color: 0x9c0b26, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    stem: new THREE.MeshPhysicalMaterial({ color: 0x5f4a2a, roughness: 0.65 }),
+    // light scatters inside a raspberry and comes back out crimson: a low emissive stands in for
+    // that glow, under a soft pink bloom over the model's own drupelet normals
+    raspberry: new THREE.MeshPhysicalMaterial({
+      color: 0xf03a62,
+      emissive: 0x8a0f2c,
+      emissiveIntensity: 0.55,
+      roughness: 0.46,
+      sheen: 0.7,
+      sheenRoughness: 0.45,
+      sheenColor: new THREE.Color(0xffc2cf),
+      normalScale: new THREE.Vector2(0.5, 0.5),
+    }),
+    // the scan's own photographed petals, lifted out of its dim capture light, with a velvet sheen
+    rose: new THREE.MeshPhysicalMaterial({ color: new THREE.Color().setRGB(1.45, 1.3, 1.4), roughness: 0.6, sheen: 0.8, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xffd0de), side: THREE.DoubleSide }),
+  };
+  const replaced = new Set<THREE.Material>();
+  const loading: Promise<unknown>[] = [];
+  /**
+   * A model in a group. 'sphere': centred, its bounding sphere 1 across, to float and turn about
+   * its middle. 'base': as prepared, standing on y = 0. Floating pieces cast no shadow: high above
+   * the table theirs would land far off as a loose smudge.
+   */
+  const model = (name: string, fit: 'sphere' | 'base' = 'sphere', shadows = false) => {
+    const group = new THREE.Group();
+    loading.push(
+      fetchModel(name).then((source) => {
+        if (disposed) return;
+        const piece = source.clone(true);
+        piece.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          const own = mesh.material as THREE.MeshStandardMaterial;
+          const shade = shades[own.name];
+          if (shade) {
+            for (const slot of ['map', 'normalMap', 'roughnessMap'] as const)
+              if (own[slot] && !shade[slot]) {
+                shade[slot] = own[slot];
+                shade.needsUpdate = true;
+              }
+            replaced.add(own);
+            mesh.material = shade;
+          }
+          mesh.castShadow = mesh.receiveShadow = shadows;
+        });
+        if (fit === 'sphere') {
+          // meshopt quantisation keeps a dequantising scale on each node: measure with it applied
+          piece.updateMatrixWorld(true);
+          const sphere = new THREE.Box3().setFromObject(piece).getBoundingSphere(new THREE.Sphere());
+          piece.scale.setScalar(0.5 / sphere.radius);
+          piece.position.copy(sphere.center).multiplyScalar(-0.5 / sphere.radius);
+        }
+        group.add(piece);
+        if (!running) renderFrameStatic();
+      }),
+    );
+    return group;
   };
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 80);
@@ -270,23 +333,24 @@ export function createPastryScene(
   fill.position.set(4.6, 0.6, 4.8);
   scene.add(fill);
 
-  /* ---------------- centrepiece: tartelette aux framboises ---------------- */
-  const TART_W = 2.45;
-  const TART_H = (TART_W * 1431) / 1600;
+  /* ---------------- centrepiece: a heart-shaped Lambeth cake ----------------
+     Blush sponge under ivory shells, pistachio garlands piped round its sides, cherries on top. */
+  const CAKE_W = 2.3;
   const cake = new THREE.Group();
-  // its photographed base sits just on the table
-  // the photographs carry their own light and cast no shadow; the contact pool grounds the tart
-  cake.add(photo('tart', 1600 / 1431, TART_H, TART_H / 2 - 0.24));
+  const cakeModel = model('cake', 'base', true);
+  cakeModel.scale.setScalar(CAKE_W);
+  cakeModel.position.y = -0.176; // its piped foot on the table
+  cake.add(cakeModel);
   const CAKE_SCALE = 1;
   cake.position.set(0.12, -0.88, 0.12);
   cake.rotation.set(0.08, -0.34, 0.06);
   cake.scale.setScalar(CAKE_SCALE);
   stage.add(cake);
 
-  /* ---------------- the table under the tart ----------------
-     Invisible except for what lands on it: the key light's shadows (the plate's, and the
-     floating pieces' falling onto the same surface) and a soft contact pool where plate meets
-     table. It lives in the cake's group, so it tilts with the plate and touches it exactly. */
+  /* ---------------- the table under the cake ----------------
+     Invisible except for what lands on it: the key light's shadows (the cake's and the letters')
+     and a soft contact pool where the cake meets the table. It lives in the cake's group, so it
+     tilts with the cake and touches its foot exactly. */
   const floorGeo = new THREE.PlaneGeometry(9, 9);
   const floorMat = new THREE.ShadowMaterial({ color: 0x4a3040, opacity: 0.18 });
   const floor = new THREE.Mesh(floorGeo, floorMat);
@@ -346,46 +410,50 @@ export function createPastryScene(
       phase: o.phase ?? 0,
       sway: o.sway ?? 0.05,
       depth: o.depth ?? 0.1,
+      spin: o.spin ?? 0,
       enter: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 },
     });
     return outer;
   };
 
-  // a four-flavour macaron stack, top left
-  addFloater(photo('stack', 864 / 2048, 1.0), {
-    pos: [-1.62, 1.62, 0.2],
-    rot: [0, 0, 0.16],
-    scale: 1.7,
+  // a full-blown garden rose, top left, turned to show its open face
+  addFloater(model('rose'), {
+    pos: [-1.62, 1.5, 0.2],
+    rot: [1.15, 0, 0.3],
+    scale: 1.55,
     bob: 0.07,
     speed: 0.9,
     phase: 0.4,
     sway: 0.035,
     depth: 0.14,
+    spin: 0.1,
   });
 
-  // a cluster of raspberries, top right
-  addFloater(photo('berry-a', 341 / 305, 1.0), {
+  // a cherry on its stem, top right
+  addFloater(model('cherry'), {
     pos: [1.22, 1.2, 0.95],
-    rot: [0, 0, -0.3],
-    scale: 0.62,
+    rot: [0.1, 0, -0.3],
+    scale: 0.66,
     bob: 0.085,
     speed: 1.05,
     phase: 1.4,
     sway: 0.07,
     depth: 0.2,
+    spin: 0.32,
   });
 
-  // a pistachio macaron, floating in front of the wordmark inside the second L's counter (see
-  // placeGapPiece): the type sits between it and the tart
-  addFloater(photo('pistachio', 820 / 594, 1.0), {
+  // a raspberry floating in front of the wordmark inside the second L's counter (see
+  // placeGapPiece): the type sits between it and the cake
+  addFloater(model('raspberry'), {
     pos: [-1.38, -0.08, 2.35],
-    rot: [0, 0, 0.12],
+    rot: [0.3, 0, 0.12],
     scale: 0.3,
     bob: 0.075,
     speed: 1.15,
     phase: 2.3,
     sway: 0.08,
     depth: 0.22,
+    spin: 0.4,
   });
   const gapFloater = floaters[floaters.length - 1];
 
@@ -426,6 +494,7 @@ export function createPastryScene(
       // spread down the fall, so only two or three are in view at once
       y: 0.1 + ((i * 3) % 7) * 0.29,
       rise: 0.32 + breezeRnd() * 0.12,
+      crossing: 0.34 + breezeRnd() * 0.4,
       z: -9 + breezeRnd() * 6.5,
       out: false,
       ox: 0,
@@ -437,25 +506,25 @@ export function createPastryScene(
     });
   });
 
-  // loose raspberries
-  const berries: Array<{ name: 'berry-b' | 'berry-c'; pos: [number, number, number]; z: number; s: number; phase: number }> = [
-    { name: 'berry-c', pos: [-0.05, 2.12, 0.25], z: 0.5, s: 0.26, phase: 0.6 },
-    { name: 'berry-b', pos: [1.78, 0.5, 0.45], z: -0.4, s: 0.36, phase: 1.8 },
-    // floats in the first L's counter (see the counter fits below)
-    { name: 'berry-b', pos: [-1.98, 0.04, 0.35], z: 0.2, s: 0.3, phase: 2.7 },
-    { name: 'berry-c', pos: [1.5, -0.6, 1.1], z: 0.3, s: 0.3, phase: 4.8 },
+  // loose fruit
+  const fruit: Array<{ name: 'raspberry' | 'cherry'; pos: [number, number, number]; z: number; s: number; phase: number; spin: number }> = [
+    { name: 'raspberry', pos: [-0.05, 2.12, 0.25], z: 0.5, s: 0.6, phase: 0.6, spin: 0.35 },
+    { name: 'raspberry', pos: [1.72, 0.5, 0.45], z: -0.4, s: 0.78, phase: 1.8, spin: -0.3 },
+    // floats in the first L's counter (see the counter fits below); a cherry's stem would leave its fruit tiny there
+    { name: 'raspberry', pos: [-1.98, 0.04, 0.35], z: 0.2, s: 0.3, phase: 2.7, spin: 0.3 },
+    { name: 'raspberry', pos: [1.5, -0.6, 1.1], z: 0.3, s: 0.74, phase: 4.8, spin: 0.45 },
   ];
-  const BERRY_ASPECT = { 'berry-b': 186 / 178, 'berry-c': 148 / 141 };
-  berries.forEach((b) => {
-    addFloater(photo(b.name, BERRY_ASPECT[b.name], 1.0), {
+  fruit.forEach((b) => {
+    addFloater(model(b.name), {
       pos: b.pos,
-      rot: [0, 0, b.z],
+      rot: [0.35, 0, b.z],
       scale: b.s,
       bob: 0.08,
       speed: 1.1,
       phase: b.phase,
       sway: 0.12,
       depth: 0.16,
+      spin: b.spin,
     });
   });
   const counterBerry = floaters.find((f) => f.baseX === -1.98)!;
@@ -523,8 +592,8 @@ export function createPastryScene(
   /* ---------------- the wordmark, set in the scene ----------------
      Solid letters: Instrument Serif's own outlines (scripts/build-wordmark-glyphs.mjs), extruded
      and bevelled, standing just in front of the cake. Each letter is placed every frame on its
-     character in the page's text, so kerning, size and GSAP motion stay the page's own; macarons
-     floating nearer the camera pass in front of the letters and shade them, and they shade the glaze. */
+     character in the page's text, so kerning, size and GSAP motion stay the page's own; fruit
+     floating nearer the camera passes in front of the letters, and the letters shade the cake. */
   const WORD_ANCHOR = new THREE.Vector3(0.1, -0.45, 1.78);
   const WORD_DEPTH = 0.09; // in em
   const glyphFont = new Font(wordmarkGlyphs as unknown as ConstructorParameters<typeof Font>[0]);
@@ -577,10 +646,10 @@ export function createPastryScene(
     return out.copy(camera.position).addScaledVector(tmpDir, depth / tmpDir.dot(forward));
   };
 
-  /* ---------------- the mint macaron in the second L's counter ----------------
+  /* ---------------- the raspberries in the L's counters ----------------
      The letters follow the page's layout and motion, so a fixed 3D spot cannot stay clear of
-     them. The free space right of the second L's stem, above its foot and left of the A is
-     measured from the glyph outlines once, in em, and the macaron is held in it every frame:
+     them. The free space right of an L's stem, above its foot and left of the next letter is
+     measured from the glyph outlines once, in em, and a raspberry is held in it every frame:
      sized so its bounding sphere, its bob and a margin clear both letters, and in front of them. */
   const GAP_MARGIN = 0.05; // em, also covers the extruded sides perspective reveals
   const GAP_BOB = 0.035; // em, the vertical float inside the counter
@@ -610,7 +679,7 @@ export function createPastryScene(
         let ok = true;
         for (let y = cy - R - GAP_BOB; y <= cy + R + GAP_BOB; y += 0.008) {
           const lx = crossings(l, y);
-          // stay inside the L's height: above it the macaron would drift over the I
+          // stay inside the L's height: above it the raspberry would drift over the I
           if (!lx.length) {
             ok = false;
             break;
@@ -629,8 +698,9 @@ export function createPastryScene(
   // each counter piece: which L it floats in, its bounding radius in its own units, its bob phase
   type CounterFit = { floater: Floater; nth: number; radius: number; phase: number; speed: number };
   const counterFits: CounterFit[] = [
-    { floater: gapFloater, nth: 2, radius: 0.74, phase: 2.3, speed: 1.15 }, // macaron card, 1.38 x 1
-    { floater: counterBerry, nth: 1, radius: 0.62, phase: 2.7, speed: 1.1 }, // raspberry card, 1.04 x 1
+    // a raspberry fills about 0.3 of the radius-0.5 sphere its model is fitted to (its box's corners are empty)
+    { floater: gapFloater, nth: 2, radius: 0.31, phase: 2.3, speed: 1.15 },
+    { floater: counterBerry, nth: 1, radius: 0.31, phase: 2.7, speed: 1.1 },
   ];
   const gaps: Array<CounterFit & { index: number; cx: number; cy: number; R: number }> = [];
   const gapWorld = new THREE.Vector3();
@@ -713,9 +783,7 @@ export function createPastryScene(
     });
   };
 
-  // straight to the canvas: the photographs keep every pixel (no blur, no second tone mapping)
   const drawHero = () => {
-    faceCamera();
     renderer.render(scene, camera);
   };
 
@@ -810,9 +878,9 @@ export function createPastryScene(
       const restX = ((driftAt.x + 1) / 2) * width;
       const restY = ((1 - driftAt.y) / 2) * height + hostTop;
 
-      // the open air: down the page's outer edges only, half out of frame, so no petal ever sits on copy
-      const lane = 0.5 + d.side * 0.515;
-      const airX = lane + 0.016 * Math.sin(swing) + 0.009 * Math.sin(u * 0.53 + phase * 2.3);
+      // the open air: mostly down the page's margins, now and then carried across
+      const lane = 0.5 + d.side * 0.46 * Math.tanh(4 * Math.cos(Math.max(0, d.s - 0.6) * d.crossing));
+      const airX = lane + 0.045 * Math.sin(swing) + 0.025 * Math.sin(u * 0.53 + phase * 2.3);
       // falling more slowly than the page passes; it re-enters from below, out of sight. A petal
       // hangs a little higher at each end of its swing
       const fall = euclideanModulo(d.y - d.rise * d.s + 0.3, 2.2) - 0.3;
@@ -889,7 +957,7 @@ export function createPastryScene(
       f.outer.position.x = f.baseX + Math.sin(t * 0.3 + f.phase * 1.7) * 0.045 + ppx * f.depth + e.x;
       f.outer.position.z = f.baseZ + e.z;
       f.outer.rotation.z = f.baseRZ + Math.sin(t * f.speed * 0.72 + f.phase) * f.sway + e.rz;
-      f.outer.rotation.y = f.baseRY + Math.sin(t * 0.34 + f.phase * 0.6) * 0.1 + ppx * 0.16 + e.ry;
+      f.outer.rotation.y = f.baseRY + t * f.spin + Math.sin(t * 0.34 + f.phase * 0.6) * 0.1 + ppx * 0.16 + e.ry;
       f.outer.rotation.x = f.baseRX + Math.sin(t * 0.43 + f.phase) * 0.055 + ppy * 0.07 + e.rx;
       f.outer.scale.setScalar(e.s);
     }
@@ -1020,6 +1088,7 @@ export function createPastryScene(
   };
 
   return {
+    ready: Promise.allSettled(loading).then(() => undefined),
     intro,
     attachWord,
     setScroll: (p) => {
@@ -1056,7 +1125,21 @@ export function createPastryScene(
       glyphGeometries.forEach((g) => g.dispose());
       window.removeEventListener('pointermove', onCursor);
       document.removeEventListener('pointerleave', onCursorGone);
-      photoTextures.forEach((x) => x.dispose());
+      replaced.forEach((m) => m.dispose());
+      Object.values(shades).forEach((m) => m.dispose());
+      sources.forEach((source) =>
+        source
+          .then((root) =>
+            root.traverse((o) => {
+              const mesh = o as THREE.Mesh;
+              if (!mesh.isMesh) return;
+              mesh.geometry.dispose();
+              const mat = mesh.material as THREE.MeshStandardMaterial;
+              [mat.map, mat.normalMap, mat.roughnessMap].forEach((t) => t?.dispose());
+            }),
+          )
+          .catch(() => {}),
+      );
       wordMat.dispose();
       renderer.dispose();
       if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss();

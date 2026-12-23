@@ -239,7 +239,10 @@ export function Hero({ onReserve, onReady }: HeroProps) {
       cleanups.push(() => io.disconnect());
 
       scene.start();
-      readyFrame = window.requestAnimationFrame(onReady);
+      // the loader lifts once the 3D pieces are in, so the entrance plays with all of them
+      scene.ready.then(() => {
+        if (alive) readyFrame = window.requestAnimationFrame(onReady);
+      });
 
       return () => {
         cleanups.forEach((fn) => fn());
@@ -359,7 +362,7 @@ export function Hero({ onReserve, onReady }: HeroProps) {
         <div className="hero__callout hero__callout--a" data-hero="callout" aria-hidden="true">
           <span className="hero__callout-num">01</span>
           <span className="hero__callout-line" />
-          <span className="hero__callout-text">Tartelette framboise</span>
+          <span className="hero__callout-text">Gâteau cœur aux cerises</span>
         </div>
 
         <div className="hero__callout hero__callout--b" data-hero="callout" aria-hidden="true">

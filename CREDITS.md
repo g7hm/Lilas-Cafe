@@ -35,19 +35,24 @@ Images were resized, cropped and converted to WebP for the web.
 
 Self-hosted via `@fontsource` packages.
 
-## Hero pâtisserie
+## Hero pâtisserie (3D models)
 
-Real photographs from Pexels (free licence), cut out of their backgrounds with BiRefNet (rembg), cropped and exported as WebP with alpha into `public/images/pastry/`.
+Real 3D models from Sketchfab under **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/),
+downloaded through the Objaverse mirror (https://huggingface.co/datasets/allenai/objaverse).
+They were changed: prepared in Blender with `scripts/blender/prep_cake.py` and
+`scripts/blender/prep_piece.py` (parts joined and renamed, plate and loose cherries removed,
+decimated, recentred and rescaled), then compressed with gltf-transform (`optimize --compress
+meshopt --palette false`, the cake also with `--simplify-error 0.0006`). The cake's colours and
+the raspberry's surface are the site's own materials (`src/lib/pastry/scene.ts`).
 
-| Piece | Subject | Source |
+| File | Subject | Source |
 | --- | --- | --- |
-| `tart.webp` | Raspberry tart | Pexels photo [40771148](https://www.pexels.com/photo/40771148/) |
-| `stack.webp` | Stack of four macarons | Pexels photo [34618721](https://www.pexels.com/photo/34618721/) |
-| `pistachio.webp` | Pistachio macaron | Pexels photo [7440275](https://www.pexels.com/photo/7440275/) |
-| `berry-a.webp`, `berry-b.webp`, `berry-c.webp` | Raspberries | Pexels photo [4443491](https://www.pexels.com/photo/4443491/) |
+| `public/models/cake.glb`, `public/models/cherry.glb` | Heart-shaped Lambeth cake with cherries; one cherry cut out on its own | "cake" by neos_nelia, https://sketchfab.com/3d-models/0fda1c7d832a4a8f8361ff40829ba239 |
+| `public/models/raspberry.glb` | Raspberry | "Raspberry" by gelmi.com.br, https://sketchfab.com/3d-models/0033322379a24798a6875a5cb2de54f5 |
+| `public/models/rose.glb` | Scanned pink rose | "Rose Petal" by scbenoit, https://sketchfab.com/3d-models/6d9ccb6ca8d14fe681e9fb3479caf31a |
 
 ## 3D lighting
 
 | Where it appears | What | Source |
 | --- | --- | --- |
-| Hero 3D scene | Studio lighting environment (HDRI) for the petals and wordmark | Poly Haven `studio_small_08` (CC0, https://polyhaven.com/a/studio_small_08) |
+| Hero 3D scene | Studio lighting environment (HDRI) for the pâtisserie, petals and wordmark | Poly Haven `studio_small_08` (CC0, https://polyhaven.com/a/studio_small_08) |

@@ -42,6 +42,14 @@ for (const match of [...html.matchAll(/<script\s+type="module"[^>]*><\/script>/g
 
 await writeFile(htmlPath, html, 'utf8');
 
+// file:// pages cannot fetch, but can run a classic script: each 3D model is also written as one
+// that registers its bytes, which the hero's scene reads when it cannot fetch the .glb itself.
+const models = join(dist, 'models');
+for (const file of (await readdir(models).catch(() => [])).filter((f) => f.endsWith('.glb'))) {
+  const b64 = (await readFile(join(models, file))).toString('base64');
+  await writeFile(join(models, `${file}.js`), `(window.__lilasModels ||= {})[${JSON.stringify(file.slice(0, -4))}] = '${b64}';\n`);
+}
+
 const files = await readdir(dist);
 const kb = Math.round(Buffer.byteLength(html) / 1024);
 console.log(`dist/index.html is now self-contained (${kb} kB) · entries: ${files.join(', ')}`);
