@@ -214,6 +214,30 @@ export function createPastryScene(
     .catch(() => {
       // offline or file:// builds keep the coded shapes
     });
+  // Photographed almond-flour grain (Poly Haven macro_flour, CC0) for the macaron crust and feet,
+  // in place of the drawn bump.
+  let flourNormal: THREE.Texture | null = null;
+  new THREE.TextureLoader()
+    .loadAsync(new URL('textures/macro_flour_nor_gl_1k.jpg', document.baseURI).href)
+    .then((tex) => {
+      if (disposed) return tex.dispose();
+      flourNormal = tex;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const m = kit.materials;
+      for (const [mat, k] of [
+        [m.shellMint, 0.6], [m.shellBlush, 0.6], [m.shellIvory, 0.6],
+        [m.footMint, 0.9], [m.footBlush, 0.9], [m.footIvory, 0.9],
+      ] as const) {
+        mat.bumpMap = null;
+        mat.normalMap = tex;
+        mat.normalScale.set(k, k);
+        mat.needsUpdate = true;
+      }
+      if (!running) renderFrameStatic();
+    })
+    .catch(() => {});
   // Frosted cake body (scripts/blender/cake.py: knife ridges, pulled-up lip, AO on its plate).
   new GLTFLoader()
     .loadAsync(new URL('models/cake.glb', document.baseURI).href)
@@ -1022,6 +1046,7 @@ export function createPastryScene(
       poolTexture.dispose();
       glyphGeometries.forEach((g) => g.dispose());
       dof.dispose();
+      flourNormal?.dispose();
       modelGeometries.forEach((g) => g.dispose());
       wordMat.dispose();
       renderer.dispose();

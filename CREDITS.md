@@ -40,3 +40,4 @@ Self-hosted via `@fontsource` packages.
 | Where it appears | What | Source |
 | --- | --- | --- |
 | Hero 3D scene | Studio lighting environment (HDRI) | Poly Haven `studio_small_08` (CC0, https://polyhaven.com/a/studio_small_08) |
+| Hero 3D macarons | Almond-flour surface grain (normal map) | Poly Haven `macro_flour` (CC0, https://polyhaven.com/a/macro_flour) |
