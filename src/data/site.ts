@@ -58,9 +58,10 @@ export const HOURS: DayHours[] = [
   },
 ];
 
+// Kept in page order so the navbar underline moves left → right as you scroll.
 export const NAV_LINKS = [
-  { label: 'Menu', id: 'menu' },
   { label: 'About', id: 'story' },
+  { label: 'Menu', id: 'menu' },
   { label: 'Our Space', id: 'space' },
   { label: 'Journal', id: 'journal' },
 ] as const;
