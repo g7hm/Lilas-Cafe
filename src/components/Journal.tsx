@@ -47,6 +47,7 @@ export function Journal() {
                   alt={item.imageAlt}
                   loading="lazy"
                   decoding="async"
+                  data-reveal="image"
                 />
               </div>
               <div className="post__meta">

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { scrollToId, prefersReducedMotion } from '../lib/scroll';
+import { prefersReducedMotion } from '../lib/scroll';
 import { useOpenStatus } from '../hooks/useOpenStatus';
 import { createPastryScene } from '../lib/pastry/scene';
 import { Seal } from './Seal';
@@ -8,11 +8,12 @@ import { ArrowDown, ArrowUpRight, FlowerMark } from './Icons';
 
 type HeroProps = {
   onReserve: () => void;
+  onReady: () => void;
 };
 
 const WORD = 'LILAS';
 
-export function Hero({ onReserve }: HeroProps) {
+export function Hero({ onReserve, onReady }: HeroProps) {
   const root = useRef<HTMLElement>(null);
   const canvasHost = useRef<HTMLDivElement>(null);
   const status = useOpenStatus();
@@ -29,7 +30,16 @@ export function Hero({ onReserve }: HeroProps) {
     canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(canvas);
 
-    const scene = createPastryScene(canvas, host, reduced);
+    let scene: ReturnType<typeof createPastryScene>;
+    try {
+      scene = createPastryScene(canvas, host, reduced);
+    } catch {
+      canvas.remove();
+      onReady();
+      return;
+    }
+
+    let readyFrame = 0;
 
     const ctx = gsap.context(() => {
       /* ---------- centrepiece entrance + scroll response (Three.js) ---------- */
@@ -37,6 +47,7 @@ export function Hero({ onReserve }: HeroProps) {
 
       if (reduced) {
         scene.renderOnce();
+        onReady();
         return;
       }
 
@@ -182,6 +193,7 @@ export function Hero({ onReserve }: HeroProps) {
       cleanups.push(() => io.disconnect());
 
       scene.start();
+      readyFrame = window.requestAnimationFrame(onReady);
 
       return () => {
         cleanups.forEach((fn) => fn());
@@ -192,16 +204,12 @@ export function Hero({ onReserve }: HeroProps) {
     window.addEventListener('resize', onResize);
 
     return () => {
+      window.cancelAnimationFrame(readyFrame);
       ctx.revert();
       scene.dispose();
       canvas.remove();
     };
   }, []);
-
-  const go = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    event.preventDefault();
-    scrollToId(id, -64);
-  };
 
   return (
     <section className="hero" id="top" ref={root} aria-label="Welcome to Lilas">
@@ -265,7 +273,7 @@ export function Hero({ onReserve }: HeroProps) {
           </p>
 
           <div className="hero__actions" data-hero="actions">
-            <a className="btn btn--plum" href="#menu" onClick={(event) => go(event, 'menu')}>
+            <a className="btn btn--plum" href="#menu">
               See the menu <ArrowDown />
             </a>
             <button type="button" className="btn btn--text" onClick={onReserve}>
@@ -348,7 +356,7 @@ export function Hero({ onReserve }: HeroProps) {
           Freshly baked daily <FlowerMark petals={6} /> Poured with love
         </p>
 
-        <a className="hero__scroll" href="#story" onClick={(event) => go(event, 'story')}>
+        <a className="hero__scroll" href="#story">
           <span>Scroll to wander</span>
           <span className="hero__scroll-line" aria-hidden="true" />
         </a>

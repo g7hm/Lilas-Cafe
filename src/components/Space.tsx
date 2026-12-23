@@ -34,7 +34,7 @@ export function Space() {
           </div>
         </div>
 
-        <div className="space__grid" data-parallax-scope>
+        <div className="space__grid" data-parallax-scope data-reveal-stagger>
           {GALLERY.map((photo, index) => (
             <figure className={`space__item space__item--${index + 1}`} key={photo.id}>
               <button

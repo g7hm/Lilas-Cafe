@@ -14,9 +14,9 @@ type MenuSectionProps = {
 
 export function MenuSection({ onReserve }: MenuSectionProps) {
   const [activeId, setActiveId] = useState(MENU_CATEGORIES[0].id);
-  const [animated, setAnimated] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
+  const previousActiveId = useRef(activeId);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeIndex = MENU_CATEGORIES.findIndex((c) => c.id === activeId);
   const active = MENU_CATEGORIES[activeIndex] ?? MENU_CATEGORIES[0];
@@ -29,47 +29,70 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
     });
   }, []);
 
-  // Animate the panel whenever the category changes (after first paint).
+  // Keep category changes responsive while the first panel waits for its
+  // section-level ScrollTrigger reveals.
   useLayoutEffect(() => {
-    if (!animated) {
-      setAnimated(true);
-      return;
-    }
+    if (previousActiveId.current === activeId) return;
+    previousActiveId.current = activeId;
     if (prefersReducedMotion() || !panelRef.current) return;
+
     const ctx = gsap.context(() => {
-      gsap.from('.menu__figure', {
-        autoAlpha: 0,
-        scale: 0.985,
-        duration: 0.6,
+      const image = panelRef.current?.querySelector<HTMLImageElement>('.menu__figure img');
+      const rows = panelRef.current?.querySelectorAll<HTMLElement>('.menu__row');
+      const meta = panelRef.current?.querySelector<HTMLElement>('.menu__meta');
+
+      gsap.set('.menu__figure', { autoAlpha: 0, scale: 0.985 });
+      gsap.to('.menu__figure', {
+        autoAlpha: 1,
+        scale: 1,
+        duration: 0.52,
         ease: 'power2.out',
-        clearProps: 'all',
+        clearProps: 'opacity,visibility,transform',
       });
-      gsap.from('.menu__figure img', {
-        scale: 1.1,
-        duration: 1.1,
-        ease: 'power3.out',
-        clearProps: 'all',
-      });
-      gsap.from('.menu__row', {
-        y: 18,
-        autoAlpha: 0,
-        duration: 0.55,
-        stagger: 0.06,
-        ease: 'power3.out',
-        delay: 0.05,
-        clearProps: 'all',
-      });
-      gsap.from('.menu__meta', {
-        y: 14,
-        autoAlpha: 0,
-        duration: 0.55,
-        ease: 'power3.out',
-        delay: 0.1,
-        clearProps: 'all',
-      });
+
+      if (image) {
+        gsap.set(image, { scale: 1.08, clipPath: 'inset(0% 0% 100% 0%)' });
+        gsap.to(image, {
+          scale: 1,
+          clipPath: 'inset(0% 0% 0% 0%)',
+          duration: 1.05,
+          ease: 'power3.out',
+          clearProps: 'clipPath,transform',
+        });
+      }
+
+      if (rows?.length) {
+        gsap.set(rows, { y: 18, autoAlpha: 0 });
+        gsap.to(rows, {
+          y: 0,
+          autoAlpha: 1,
+          duration: 0.5,
+          stagger: 0.055,
+          ease: 'power3.out',
+          delay: 0.05,
+          clearProps: 'opacity,visibility,transform',
+        });
+      }
+
+      if (meta) {
+        gsap.set(meta, { y: 14, autoAlpha: 0 });
+        gsap.to(meta, {
+          y: 0,
+          autoAlpha: 1,
+          duration: 0.52,
+          ease: 'power3.out',
+          delay: 0.1,
+          clearProps: 'opacity,visibility,transform',
+        });
+      }
     }, panelRef);
-    return () => ctx.revert();
-  }, [activeId, animated]);
+
+    const refreshFrame = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => {
+      window.cancelAnimationFrame(refreshFrame);
+      ctx.revert();
+    };
+  }, [activeId]);
 
   // Headline entrance: each word rises out of its mask in sequence, a hand-drawn
   // swash underlines “mood.” and a little blossom pops in to finish the line.
@@ -232,6 +255,7 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
                 alt={active.imageAlt}
                 loading="lazy"
                 decoding="async"
+                data-reveal="image"
               />
             </div>
             <figcaption className="menu__caption">
@@ -247,13 +271,13 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
           </figure>
 
           <div className="menu__list">
-            <div className="menu__meta">
+            <div className="menu__meta" data-reveal>
               <p className="menu__kicker">{active.kicker}</p>
               <h3 className="menu__title">{active.title}</h3>
               <p className="menu__blurb">{active.blurb}</p>
             </div>
 
-            <ul className="menu__items">
+            <ul className="menu__items" data-reveal-stagger>
               {active.items.map((item) => (
                 <li className="menu__row" key={item.name}>
                   <div className="menu__row-head">

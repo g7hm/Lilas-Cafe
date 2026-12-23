@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { HOURS, NAV_LINKS, SITE } from '../data/site';
 import { img, imgSrcSet } from '../lib/images';
-import { scrollToId, scrollToTop } from '../lib/scroll';
+import { scrollToTop } from '../lib/scroll';
 import { useOpenStatus } from '../hooks/useOpenStatus';
 import {
   ArrowDown,
@@ -66,23 +66,18 @@ const STORY_FACTS = [
 ];
 
 export function Story() {
-  const go = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    event.preventDefault();
-    scrollToId(id, -64);
-  };
-
   return (
     <section className="story section" id="story" aria-labelledby="story-title">
       <div className="container story__grid">
         <div className="story__media" data-parallax-scope>
-          <figure className="story__main">
+          <figure className="story__main" data-parallax="5">
             <img
-              src={img('story-main', 1200)}
-              srcSet={imgSrcSet('story-main', [800, 1200, 1600])}
+              src={img('https://i.pinimg.com/736x/49/80/b7/4980b7926de7adca20adece6a60860ff.jpg', 736)}
+              srcSet={imgSrcSet('https://i.pinimg.com/736x/49/80/b7/4980b7926de7adca20adece6a60860ff.jpg', [736])}
               sizes="(max-width: 880px) 88vw, 44vw"
               width="1200"
               height="1600"
-              alt="Inside Lilas: a long banquette with pink cushions, floral arches and shelves of fresh bread"
+              alt="A light-filled London café with white marble tables beneath hanging wisteria"
               loading="lazy"
               decoding="async"
               data-reveal="image"
@@ -99,6 +94,7 @@ export function Story() {
               alt="A cappuccino seen from above, nestled in a sea of fresh lilac blossom"
               loading="lazy"
               decoding="async"
+              data-reveal="image"
             />
           </figure>
 
@@ -149,7 +145,7 @@ export function Story() {
           </ul>
 
           <div className="story__foot" data-reveal>
-            <a className="link-arrow" href="#philosophy" onClick={(event) => go(event, 'philosophy')}>
+            <a className="link-arrow" href="#philosophy">
               Discover our little world <ArrowDown />
             </a>
             <p className="story__signature">
@@ -259,12 +255,12 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
 
             <figure className="specials__sweet" data-parallax="10">
               <img
-                src={img('specials-sweet', 800)}
-                srcSet={imgSrcSet('specials-sweet', [520, 800])}
+                src={img('https://i.pinimg.com/736x/08/a6/f3/08a6f3db34a07dde0c921924c0fd683a.jpg', 736)}
+                srcSet={imgSrcSet('https://i.pinimg.com/736x/08/a6/f3/08a6f3db34a07dde0c921924c0fd683a.jpg', [736])}
                 sizes="(max-width: 880px) 44vw, 260px"
                 width="800"
                 height="800"
-                alt="A pink layered cake crowned with violets and edible flowers"
+                alt="A lavender celebration cake decorated with macarons and edible flowers"
                 loading="lazy"
                 decoding="async"
                 data-reveal="image"
@@ -308,8 +304,8 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
 export function Philosophy() {
   return (
     <section className="philosophy section" id="philosophy" aria-labelledby="philosophy-title">
-      <FlowerMark className="philosophy__bloom philosophy__bloom--one" petals={6} aria-hidden="true" />
-      <FlowerMark className="philosophy__bloom philosophy__bloom--two" aria-hidden="true" />
+      <FlowerMark className="philosophy__bloom philosophy__bloom--one" petals={6} aria-hidden="true" data-parallax="8" />
+      <FlowerMark className="philosophy__bloom philosophy__bloom--two" aria-hidden="true" data-parallax="-6" />
       <div className="container philosophy__inner">
         <p className="eyebrow" data-reveal>
           Our philosophy <FlowerMark />
@@ -600,11 +596,6 @@ export function Footer({ onReserve }: { onReserve: () => void }) {
     setState('success');
   };
 
-  const go = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    event.preventDefault();
-    scrollToId(id, -64);
-  };
-
   return (
     <footer className="footer" id="footer">
       <div className="container">
@@ -665,7 +656,7 @@ export function Footer({ onReserve }: { onReserve: () => void }) {
           </div>
         </div>
 
-        <div className="footer__cols">
+        <div className="footer__cols" data-reveal-stagger>
           <div className="footer__brand">
             <span className="wordmark wordmark--light">
               <FlowerMark className="wordmark__mark" />
@@ -694,7 +685,7 @@ export function Footer({ onReserve }: { onReserve: () => void }) {
             <ul>
               {NAV_LINKS.map((link) => (
                 <li key={link.id}>
-                  <a href={`#${link.id}`} onClick={(event) => go(event, link.id)}>
+                  <a href={`#${link.id}`}>
                     {link.label}
                   </a>
                 </li>
@@ -738,7 +729,7 @@ export function Footer({ onReserve }: { onReserve: () => void }) {
           </div>
         </div>
 
-        <div className="footer__bottom">
+        <div className="footer__bottom" data-reveal>
           <p>© {new Date().getFullYear()} Lilas Café &amp; Pâtisserie. Made with love in Notting Hill.</p>
           <p className="footer__credits">
              <span>Life looks better in pastel.</span>

@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NAV_LINKS, SITE } from '../data/site';
-import { scrollToId, scrollToTop } from '../lib/scroll';
 import { useDialog } from '../hooks/useDialog';
 import { ArrowUpRight, CloseIcon, FlowerMark } from './Icons';
 
@@ -69,21 +68,11 @@ export function Nav({ onReserve }: NavProps) {
     return () => query.removeEventListener('change', onChange);
   }, []);
 
-  const go = useCallback((event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    event.preventDefault();
-    scrollToId(id, id === 'story' ? -48 : -64);
-  }, []);
-
-  const goTop = useCallback((event: React.MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
-    scrollToTop();
-  }, []);
-
   return (
     <>
       <header className={`nav${scrolled ? ' is-scrolled' : ''}`}>
         <div className="nav__inner container">
-          <a className="wordmark" href="#top" onClick={goTop} aria-label="Lilas — back to top">
+          <a className="wordmark" href="#top" aria-label="Lilas — back to top">
             <FlowerMark className="wordmark__mark" />
             <span className="wordmark__text">
               <span className="wordmark__name">Lilas</span>
@@ -98,7 +87,6 @@ export function Nav({ onReserve }: NavProps) {
                 href={`#${link.id}`}
                 className={active === link.id ? 'is-active' : undefined}
                 aria-current={active === link.id ? 'true' : undefined}
-                onClick={(event) => go(event, link.id)}
               >
                 {link.label}
               </a>
@@ -106,7 +94,7 @@ export function Nav({ onReserve }: NavProps) {
           </nav>
 
           <div className="nav__actions">
-            <a className="nav__location" href="#visit" onClick={(event) => go(event, 'visit')}>
+            <a className="nav__location" href="#visit">
               Location
             </a>
             <button type="button" className="btn btn--plum btn--sm nav__reserve" onClick={onReserve}>
@@ -149,10 +137,8 @@ type MobileMenuProps = {
 function MobileMenu({ onClose, onReserve }: MobileMenuProps) {
   const panelRef = useDialog<HTMLDivElement>(true, onClose);
 
-  const select = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    event.preventDefault();
+  const select = () => {
     onClose();
-    window.setTimeout(() => scrollToId(id, id === 'story' ? -40 : -56), 70);
   };
 
   return createPortal(
@@ -191,7 +177,7 @@ function MobileMenu({ onClose, onReserve }: MobileMenuProps) {
           <a
             key={link.id}
             href={`#${link.id}`}
-            onClick={(event) => select(event, link.id)}
+            onClick={select}
             style={{ '--i': index } as React.CSSProperties}
           >
             <span className="mobile-menu__num">0{index + 1}</span>

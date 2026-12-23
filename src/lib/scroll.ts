@@ -6,6 +6,9 @@ gsap.registerPlugin(ScrollTrigger);
 
 let lenis: Lenis | null = null;
 let lockCount = 0;
+let destroySmoothScroll: (() => void) | null = null;
+
+const anchorEasing = (t: number) => 1 - Math.pow(1 - t, 4);
 
 export function prefersReducedMotion(): boolean {
   return (
@@ -18,29 +21,51 @@ export function prefersReducedMotion(): boolean {
 export function initSmoothScroll(): () => void {
   if (prefersReducedMotion()) return () => {};
 
-  lenis = new Lenis({
-    lerp: 0.09,
-    smoothWheel: true,
-    wheelMultiplier: 0.95,
-    touchMultiplier: 1.4,
-  });
+  // Keep a single Lenis instance and ticker callback, including during the
+  // development StrictMode mount / cleanup cycle.
+  destroySmoothScroll?.();
 
-  const onScroll = () => ScrollTrigger.update();
-  lenis.on('scroll', onScroll);
+  const instance = new Lenis({
+    lerp: 0.085,
+    smoothWheel: true,
+    wheelMultiplier: 0.9,
+    touchMultiplier: 1,
+    anchors: {
+      offset: -64,
+      duration: 1.05,
+      easing: anchorEasing,
+    },
+    respectReducedMotion: true,
+  });
+  lenis = instance;
+
+  instance.on('scroll', ScrollTrigger.update);
 
   const tick = (time: number) => {
-    lenis?.raf(time * 1000);
+    instance.raf(time * 1000);
   };
   gsap.ticker.add(tick);
   gsap.ticker.lagSmoothing(0);
 
-  return () => {
+  let destroyed = false;
+  const cleanup = () => {
+    if (destroyed) return;
+    destroyed = true;
     gsap.ticker.remove(tick);
-    lenis?.off('scroll', onScroll);
-    lenis?.destroy();
-    lenis = null;
-    lockCount = 0;
-    document.documentElement.classList.remove('is-locked');
+    instance.off('scroll', ScrollTrigger.update);
+    instance.destroy();
+    if (lenis === instance) {
+      lenis = null;
+      lockCount = 0;
+      document.documentElement.classList.remove('is-locked');
+      gsap.ticker.lagSmoothing(500, 33);
+    }
+  };
+  destroySmoothScroll = cleanup;
+
+  return () => {
+    cleanup();
+    if (destroySmoothScroll === cleanup) destroySmoothScroll = null;
   };
 }
 
@@ -53,8 +78,8 @@ export function scrollToId(id: string, offset = -64): void {
     lenis.start();
     lenis.scrollTo(target, {
       offset,
-      duration: 1.45,
-      easing: (t: number) => 1 - Math.pow(1 - t, 4),
+      duration: 1.05,
+      easing: anchorEasing,
     });
     return;
   }
@@ -67,8 +92,8 @@ export function scrollToTop(): void {
   if (lenis) {
     lenis.start();
     lenis.scrollTo(0, {
-      duration: 1.4,
-      easing: (t: number) => 1 - Math.pow(1 - t, 4),
+      duration: 1.05,
+      easing: anchorEasing,
     });
     return;
   }

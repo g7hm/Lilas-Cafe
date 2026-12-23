@@ -15,11 +15,11 @@ export const GALLERY: GalleryImage[] = [
     widths: [960, 1600],
   },
   {
-    id: 'gallery-2',
-    alt: 'Blush-pink panelling and a sage-green staircase inside the café',
-    caption: 'Up the little stairs',
-    note: 'Our quiet nook for long catch-ups',
-    widths: [640, 1000],
+    id: 'https://i.pinimg.com/736x/13/d8/dc/13d8dc6dd79e1f49dc00f653c2ec29f4.jpg',
+    alt: 'Soft pink banquette and floral installation in a light-filled café',
+    caption: 'A room in bloom',
+    note: 'Soft colour and flowers overhead',
+    widths: [736],
   },
   {
     id: 'gallery-3',
@@ -29,11 +29,11 @@ export const GALLERY: GalleryImage[] = [
     widths: [640, 1000],
   },
   {
-    id: 'gallery-4',
-    alt: 'A mural of sweeping pastel arches in teal, cream and terracotta',
-    caption: 'The archway mural',
-    note: 'Painted by local artist Mina Rowe',
-    widths: [640, 1000],
+    id: 'https://i.pinimg.com/736x/08/35/6a/08356ad1c6284ea06495657470f68647.jpg',
+    alt: 'Lavender walls, marble counter and pastry case in a Parisian-style bakery',
+    caption: 'The pastry counter',
+    note: 'Lavender walls and a marble finish',
+    widths: [736],
   },
   {
     id: 'gallery-5',

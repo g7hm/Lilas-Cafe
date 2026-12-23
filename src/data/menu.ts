@@ -107,9 +107,9 @@ export const MENU_CATEGORIES: MenuCategory[] = [
     title: 'A little lilac in every glass.',
     blurb:
       'Our own recipes, mixed behind the counter each morning with house infusions of lavender, violet and rose.',
-    image: 'menu-signature',
-    imageAlt: 'A lilac-hued latte with heart-shaped latte art in a white ceramic cup, on a wooden table',
-    imageWidths: [560, 880],
+    image: 'https://i.pinimg.com/736x/78/7c/0a/787c0a3e551cd3175f6fdf69753d2ace.jpg',
+    imageAlt: 'A pale lavender latte with delicate foam art on a muted green saucer',
+    imageWidths: [736],
     note: 'Every signature drink can be made iced — just ask when you order',
     items: [
       {
