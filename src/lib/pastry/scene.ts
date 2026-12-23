@@ -375,8 +375,8 @@ export function createPastryScene(
     depth: 0.2,
   });
 
-  // single mint macaron, drifting in front of the wordmark's first letters: the type sits
-  // between it and the cake, and it shades the letterforms beneath it
+  // single mint macaron, floating in front of the wordmark inside the second L's counter (see
+  // placeGapMacaron): the type sits between it and the cake, and it shades the letterforms
   addFloater(buildMacaron(kit, 'mint'), {
     pos: [-1.38, -0.08, 2.35],
     rot: [0.36, 0.5, 0.56],
@@ -387,6 +387,7 @@ export function createPastryScene(
     sway: 0.08,
     depth: 0.22,
   });
+  const gapFloater = floaters[floaters.length - 1];
 
   // rose petals
   const petals: Array<{ pos: [number, number, number]; rot: [number, number, number]; s: number; deep?: boolean; phase?: number }> = [
@@ -604,6 +605,75 @@ export function createPastryScene(
     return out.copy(camera.position).addScaledVector(tmpDir, depth / tmpDir.dot(forward));
   };
 
+  /* ---------------- the mint macaron in the second L's counter ----------------
+     The letters follow the page's layout and motion, so a fixed 3D spot cannot stay clear of
+     them. The free space right of the second L's stem, above its foot and left of the A is
+     measured from the glyph outlines once, in em, and the macaron is held in it every frame:
+     sized so its bounding sphere, its bob and a margin clear both letters, and in front of them. */
+  const GAP_MARGIN = 0.05; // em, also covers the extruded sides perspective reveals
+  const GAP_BOB = 0.035; // em, the vertical float inside the counter
+  const MAC_RADIUS = 1.03; // a macaron's bounding radius in its own units (disc 1, half-height 0.25)
+  const glyphPolys = new Map<string, THREE.Vector2[][]>();
+  const crossings = (ch: string, y: number) => {
+    let polys = glyphPolys.get(ch);
+    if (!polys) {
+      polys = glyphFont.generateShapes(ch, 1).flatMap((sh) => [sh.getPoints(24), ...sh.holes.map((h) => h.getPoints(24))]);
+      glyphPolys.set(ch, polys);
+    }
+    const xs: number[] = [];
+    for (const pts of polys)
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        if (a.y <= y !== b.y <= y) xs.push(a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x));
+      }
+    return xs;
+  };
+  /** The largest circle (plus bob and margin) that fits between glyph `l` and glyph `r` set `offset` em to its right. */
+  const solveGap = (l: string, r: string, offset: number) => {
+    for (let R = 0.18; R >= 0.06; R -= 0.005) {
+      let best: { cx: number; cy: number; R: number } | null = null;
+      for (let cy = 0.2; cy <= 0.62; cy += 0.01) {
+        let lo = -Infinity;
+        let hi = Infinity;
+        let ok = true;
+        for (let y = cy - R - GAP_BOB; y <= cy + R + GAP_BOB; y += 0.008) {
+          const lx = crossings(l, y);
+          // stay inside the L's height: above it the macaron would drift over the I
+          if (!lx.length) {
+            ok = false;
+            break;
+          }
+          lo = Math.max(lo, ...lx);
+          const rx = crossings(r, y);
+          if (rx.length) hi = Math.min(hi, Math.min(...rx) + offset);
+        }
+        if (!ok || hi - lo < 2 * (R + GAP_MARGIN)) continue;
+        if (!best || Math.abs(cy - 0.42) < Math.abs(best.cy - 0.42)) best = { cx: (lo + hi) / 2, cy, R };
+      }
+      if (best) return best;
+    }
+    return null;
+  };
+  let gap: { index: number; cx: number; cy: number; R: number } | null = null;
+  const gapWorld = new THREE.Vector3();
+
+  const placeGapMacaron = (rect: DOMRect, hostBox: DOMRect, emPx: number, baselinePx: number, depth: number) => {
+    if (!gap) return;
+    const e = gapFloater.enter;
+    const t = reducedMotion ? 0 : performance.now() / 1000;
+    const bob = Math.sin(t * 1.15 + 2.3) * GAP_BOB;
+    const front = depth - 0.45; // just in front of the letters' faces
+    const d = front - e.z; // the entrance starts deeper (e.z < 0) and glides forward along the ray
+    pointAtDepth(rect.left - hostBox.left + gap.cx * emPx, baselinePx - (gap.cy + bob) * emPx, d, gapWorld);
+    const outer = gapFloater.outer;
+    outer.parent!.updateWorldMatrix(true, false);
+    outer.position.copy(outer.parent!.worldToLocal(gapWorld));
+    // world size fixed by the fit at its resting depth; farther away during the entrance, it only shrinks
+    const worldR = gap.R * emPx * ((2 * front * Math.tan(V_FOV / 2)) / height);
+    outer.children[0].scale.setScalar(worldR / MAC_RADIUS);
+  };
+
   const placeWord = () => {
     if (!word) return;
     const opacity = parseFloat(getComputedStyle(word.el).opacity);
@@ -625,6 +695,7 @@ export function createPastryScene(
       pointAtDepth(r.left - hostBox.left, r.top - hostBox.top + word!.ascent * scaleK, depth, letter.position);
       letter.quaternion.copy(camera.quaternion);
       letter.scale.setScalar(fontPx * scaleK * perPx);
+      if (gap && i === gap.index) placeGapMacaron(r, hostBox, fontPx * scaleK, r.top - hostBox.top + word!.ascent * scaleK, depth);
     });
   };
 
@@ -867,6 +938,18 @@ export function createPastryScene(
     word.range.setStart(text, 0);
     word.range.setEnd(text, 1);
     word.boxEm = word.range.getBoundingClientRect().height / parseFloat(getComputedStyle(element).fontSize);
+    // the second L and the A after it: their spacing in em comes from the page's own layout
+    const li = chars.indexOf('L', chars.indexOf('L') + 1);
+    if (li > 0 && chars[li + 1]) {
+      const fontPx = parseFloat(getComputedStyle(element).fontSize);
+      word.range.setStart(text, li);
+      word.range.setEnd(text, li + 1);
+      const lLeft = word.range.getBoundingClientRect().left;
+      word.range.setStart(text, li + 1);
+      word.range.setEnd(text, li + 2);
+      const fit = solveGap(chars[li], chars[li + 1], (word.range.getBoundingClientRect().left - lLeft) / fontPx);
+      gap = fit && { index: li, ...fit };
+    }
     placeWord();
     if (!running) renderFrameStatic();
     return true;
