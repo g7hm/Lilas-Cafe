@@ -277,6 +277,7 @@ export function createPastryKit() {
     sheenColor: new THREE.Color(0xf0b8c4),
     envMapIntensity: 0.9,
   });
+  const berryHair = new THREE.LineBasicMaterial({ color: 0xfff0f3, transparent: true, opacity: 0.9 });
   const berryLeaf = new THREE.MeshStandardMaterial({
     color: 0x7fa270,
     roughness: 0.7,
@@ -387,6 +388,7 @@ export function createPastryKit() {
     gold,
     berry,
     berryLeaf,
+    berryHair,
     petalMat,
     petalDeep,
     chouxBase,

@@ -1165,7 +1165,7 @@ export function createPastryScene(
       page.remove();
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
-        if (mesh.isMesh) {
+        if (mesh.isMesh || (obj as THREE.LineSegments).isLineSegments) {
           mesh.geometry?.dispose();
           const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
           mats.forEach((m) => m?.dispose());

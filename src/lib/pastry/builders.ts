@@ -93,6 +93,23 @@ export function buildRaspberry(kit: PastryKit, seed = 1): THREE.Group {
   mesh.castShadow = true;
   g.add(mesh);
 
+  // the fine pale hairs between the drupelets that catch the light on a real raspberry
+  const hair: number[] = [];
+  const dir = new THREE.Vector3();
+  for (let i = 0; i < 70; i++) {
+    const y = 1 - 2 * rnd();
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const a = rnd() * TAU;
+    dir.set(Math.cos(a) * r, y * 1.25, Math.sin(a) * r).normalize();
+    const base = dir.clone().multiply(new THREE.Vector3(0.105, 0.13, 0.105));
+    const len = 0.035 + rnd() * 0.03;
+    const tip = base.clone().addScaledVector(dir, len).add(new THREE.Vector3((rnd() - 0.5) * 0.012, (rnd() - 0.5) * 0.012, (rnd() - 0.5) * 0.012));
+    hair.push(base.x, base.y, base.z, tip.x, tip.y, tip.z);
+  }
+  const hairGeo = new THREE.BufferGeometry();
+  hairGeo.setAttribute('position', new THREE.Float32BufferAttribute(hair, 3));
+  g.add(new THREE.LineSegments(hairGeo, kit.materials.berryHair));
+
   // little green calyx on top
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * TAU;
