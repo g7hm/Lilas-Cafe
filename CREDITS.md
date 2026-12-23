@@ -35,12 +35,19 @@ Images were resized, cropped and converted to WebP for the web.
 
 Self-hosted via `@fontsource` packages.
 
+## Hero pâtisserie
+
+Real photographs from Pexels (free licence), cut out of their backgrounds with BiRefNet (rembg), cropped and exported as WebP with alpha into `public/images/pastry/`.
+
+| Piece | Subject | Source |
+| --- | --- | --- |
+| `tart.webp` | Raspberry tart | Pexels photo [40771148](https://www.pexels.com/photo/40771148/) |
+| `stack.webp` | Stack of four macarons | Pexels photo [34618721](https://www.pexels.com/photo/34618721/) |
+| `pistachio.webp` | Pistachio macaron | Pexels photo [7440275](https://www.pexels.com/photo/7440275/) |
+| `berry-a.webp`, `berry-b.webp`, `berry-c.webp` | Raspberries | Pexels photo [4443491](https://www.pexels.com/photo/4443491/) |
+
 ## 3D lighting
 
 | Where it appears | What | Source |
 | --- | --- | --- |
-| Hero 3D scene | Studio lighting environment (HDRI) | Poly Haven `studio_small_08` (CC0, https://polyhaven.com/a/studio_small_08) |
-| Hero 3D macarons | Almond-flour surface grain (normal map) | Poly Haven `macro_flour` (CC0, https://polyhaven.com/a/macro_flour) |
-| Hero 3D macarons | Photogrammetry scan of a real macaron, cut from a stack, decimated and tinted per flavour (`scripts/blender/scan_macaron.py`) | "macarons" by angela135, CC BY 4.0, https://sketchfab.com/3d-models/macarons-e2267c11d8bc4bd2b5a63cd8baa941fd (fetched from the Objaverse mirror) |
-| Hero 3D cake raspberries | Raspberry cut from a scanned cupcake, its photographed colour and normal baked to 1K maps (`scripts/blender/scan_raspberry.py`) | "Cupcake with a raspberry" by Paweł Wałasiewicz, BlenderKit Royalty Free licence (commercial use allowed, no resale of the model as a model), https://www.blenderkit.com/asset-gallery-detail/09455e51-a2c6-4117-a6f6-cbbd0fd6fa0e/ |
-| Hero 3D centrepiece | Photogrammetry scan of a real raspberry tartelette, centred, scaled and colour-graded (`scripts/blender/scan_tart.py`) | "Raspberry cake" by Emm edemaistre, CC BY 4.0, https://sketchfab.com/3d-models/raspberry-cake-cfcd4baf21944296bb93fc3c02d51dfe (fetched from the Objaverse mirror) |
+| Hero 3D scene | Studio lighting environment (HDRI) for the petals and wordmark | Poly Haven `studio_small_08` (CC0, https://polyhaven.com/a/studio_small_08) |

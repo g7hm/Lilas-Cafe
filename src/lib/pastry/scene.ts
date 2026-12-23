@@ -1,12 +1,10 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { Font } from 'three/addons/loaders/FontLoader.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import wordmarkGlyphs from './wordmark-glyphs.json';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createPastryKit } from './materials';
-import { buildMacaron, buildPetal, buildPlate, buildRaspberry } from './builders';
-import { createDepthOfField } from './dof';
+import { buildPetal } from './builders';
 import { mulberry32 } from './shapes';
 
 export type PastryScene = {
@@ -192,180 +190,50 @@ export function createPastryScene(
       // file:// builds cannot fetch: the generated studio stays
     });
 
-  // Sculpted macaron shell and foot (scripts/blender/macaron.py: bubbled Voronoi feet, AO baked
-  // in context). They replace the coded shapes in every macaron once loaded.
-  let modelGeometries: THREE.BufferGeometry[] = [];
-  new GLTFLoader()
-    .loadAsync(new URL('models/macaron.glb', document.baseURI).href)
-    .then((gltf) => {
-      const byName = (n: string) => (gltf.scene.getObjectByName(n) as THREE.Mesh | undefined)?.geometry;
-      const shellGeo = byName('Shell');
-      const footGeo = byName('Foot');
-      if (disposed || !shellGeo || !footGeo) return;
-      modelGeometries = [shellGeo, footGeo];
-      stage.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        if (m.geometry === kit.geometries.shell) m.geometry = shellGeo;
-        else if (m.geometry === kit.geometries.foot) m.geometry = footGeo;
-      });
-      if (!running) renderFrameStatic();
-    })
-    .catch(() => {
-      // offline or file:// builds keep the coded shapes
-    });
-  // A photogrammetry scan of a real macaron (angela135, "macarons", CC BY 4.0; cut out and
-  // decimated by scripts/blender/scan_macaron.py) replaces every coded macaron once loaded. Its
-  // photographed surface comes as luminance, tinted with each flavour's shell colour.
-  const scanMaterials: THREE.Material[] = [];
-  Promise.all([
-    new GLTFLoader().loadAsync(new URL('models/macaron_scan.glb', document.baseURI).href),
-    new THREE.TextureLoader().loadAsync(new URL('textures/macaron_scan_lum_1k.jpg', document.baseURI).href),
-  ])
-    .then(([gltf, lum]) => {
-      let geometry: THREE.BufferGeometry | undefined;
-      gltf.scene.traverse((o) => {
-        if ((o as THREE.Mesh).isMesh && !geometry) geometry = (o as THREE.Mesh).geometry;
-      });
-      if (disposed || !geometry) return lum.dispose();
-      lum.colorSpace = THREE.SRGBColorSpace;
-      lum.flipY = false; // glTF texture coordinates
-      lum.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      modelGeometries.push(geometry);
-      const m = kit.materials;
-      const byFlavour: Record<string, THREE.MeshPhysicalMaterial> = {};
-      for (const [flavour, shell] of [
-        ['mint', m.shellMint],
-        ['blush', m.shellBlush],
-        ['ivory', m.shellIvory],
-      ] as const) {
-        const mat = shell.clone();
-        mat.onBeforeCompile = shell.onBeforeCompile;
-        mat.customProgramCacheKey = shell.customProgramCacheKey;
-        mat.vertexColors = false;
-        mat.map = lum;
-        // the scan carries its own crust and feet; no drawn bump or flour map on top
-        mat.bumpMap = null;
-        mat.normalMap = null;
-        byFlavour[flavour] = mat;
-        scanMaterials.push(mat);
-      }
-      scanMaterials.push(lum as unknown as THREE.Material);
-      stage.traverse((o) => {
-        const flavour = o.userData.macaron as string | undefined;
-        if (!flavour || !byFlavour[flavour]) return;
-        for (const child of o.children) child.visible = false;
-        const scan = new THREE.Mesh(geometry, byFlavour[flavour]);
-        scan.castShadow = scan.receiveShadow = true;
-        o.add(scan);
-      });
-      if (!running) renderFrameStatic();
-    })
-    .catch(() => {});
-  // A scanned raspberry (cut off Pawel Walasiewicz's "Cupcake with a raspberry", BlenderKit,
-  // Royalty Free; scripts/blender/scan_raspberry.py) replaces the coded berries on the cake.
-  Promise.all([
-    new GLTFLoader().loadAsync(new URL('models/raspberry_scan.glb', document.baseURI).href),
-    new THREE.TextureLoader().loadAsync(new URL('textures/raspberry_scan_col.jpg', document.baseURI).href),
-    new THREE.TextureLoader().loadAsync(new URL('textures/raspberry_scan_nor.jpg', document.baseURI).href),
-  ])
-    .then(([gltf, col, nor]) => {
-      let geometry: THREE.BufferGeometry | undefined;
-      gltf.scene.traverse((o) => {
-        if ((o as THREE.Mesh).isMesh && !geometry) geometry = (o as THREE.Mesh).geometry;
-      });
-      if (disposed || !geometry) return [col, nor].forEach((t) => t.dispose());
-      for (const t of [col, nor]) {
-        t.flipY = false;
-        t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      }
-      col.colorSpace = THREE.SRGBColorSpace;
-      modelGeometries.push(geometry);
-      const base = kit.materials.berry;
-      const mat = base.clone();
-      mat.onBeforeCompile = base.onBeforeCompile;
-      mat.customProgramCacheKey = base.customProgramCacheKey;
-      mat.color.set(0xffffff);
-      mat.map = col;
-      mat.normalMap = nor;
-      mat.side = THREE.DoubleSide;
-      scanMaterials.push(mat, col as unknown as THREE.Material, nor as unknown as THREE.Material);
-      stage.traverse((o) => {
-        if (!o.userData.raspberry) return;
-        for (const child of o.children) child.visible = false;
-        const scan = new THREE.Mesh(geometry, mat);
-        scan.castShadow = true;
-        // sized to the coded berry's drupelets, its hidden underside just in the cream
-        scan.scale.setScalar(1.5);
-        scan.position.y = 0.05;
-        o.add(scan);
-      });
-      if (!running) renderFrameStatic();
-    })
-    .catch(() => {});
-  // Photographed almond-flour grain (Poly Haven macro_flour, CC0) for the macaron crust and feet,
-  // in place of the drawn bump.
-  let flourNormal: THREE.Texture | null = null;
-  new THREE.TextureLoader()
-    .loadAsync(new URL('textures/macro_flour_nor_gl_1k.jpg', document.baseURI).href)
-    .then((tex) => {
-      if (disposed) return tex.dispose();
-      flourNormal = tex;
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 3);
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      const m = kit.materials;
-      for (const [mat, k] of [
-        [m.shellMint, 0.6], [m.shellBlush, 0.6], [m.shellIvory, 0.6],
-        [m.footMint, 0.9], [m.footBlush, 0.9], [m.footIvory, 0.9],
-      ] as const) {
-        mat.bumpMap = null;
-        mat.normalMap = tex;
-        mat.normalScale.set(k, k);
-        mat.needsUpdate = true;
-      }
-      if (!running) renderFrameStatic();
-    })
-    .catch(() => {});
-  // The centrepiece: a photogrammetry scan of a real raspberry tartelette ("Raspberry cake" by
-  // Emm edemaistre, CC BY 4.0; centred and scaled by scripts/blender/scan_tart.py), standing on
-  // the plate with its own photographed crust and icing sugar.
-  const TART_DIAMETER = 2.05;
-  new GLTFLoader()
-    .loadAsync(new URL('models/tart_scan.glb', document.baseURI).href)
-    .then((gltf) => {
-      if (disposed) return;
-      const tart = gltf.scene;
-      tart.scale.setScalar(TART_DIAMETER);
-      tart.rotation.y = 2.4; // the fullest side of the berry dome to the camera
-      tart.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        m.castShadow = m.receiveShadow = true;
-        // the scan ships unlit; light it, keeping its photograph as the colour
-        const map = (m.material as THREE.MeshBasicMaterial).map;
-        (m.material as THREE.Material).dispose();
-        if (map) map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        const mat = new THREE.MeshPhysicalMaterial({
-          map,
-          // the photograph already holds real light: part of it shows through unshaded, so the
-          // crust stays golden and the berries red under the scene's restrained pastel key
-          emissiveMap: map,
-          emissive: 0x6b6b6b,
-          // icing sugar on the berries and a short crust: matte, the berries' juice catching the key
-          roughness: 0.58,
-          clearcoat: 0.12,
-          clearcoatRoughness: 0.45,
-          side: THREE.DoubleSide,
-        });
-        m.material = mat;
-        if (map) scanMaterials.push(map as unknown as THREE.Material);
-        modelGeometries.push(m.geometry);
-      });
-      cake.add(tart);
-      if (!running) renderFrameStatic();
-    })
-    .catch(() => {});
+  /* ---------------- photographed pâtisserie ----------------
+     Every pastry is a real photograph: cut out of free Pexels shots (CREDITS.md) and set in the
+     scene as a card that always faces the camera. Its pixels go to the screen untouched (no
+     lighting, no tone mapping), so crust, gloss and crumb stay exactly as photographed; the
+     scene supplies only depth, occlusion by the letters and motion. */
+  const textureLoader = new THREE.TextureLoader();
+  const photoGeometry = new THREE.PlaneGeometry(1, 1);
+  const photoTextures: THREE.Texture[] = [];
+  const cards: THREE.Mesh[] = [];
+  /** A photo card `height` tall, centred on its group unless `lift` raises it (e.g. to stand on the table). */
+  const photo = (name: string, aspect: number, height: number, lift = 0) => {
+    const group = new THREE.Group();
+    const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, visible: false });
+    const card = new THREE.Mesh(photoGeometry, material);
+    card.scale.set(height * aspect, height, 1);
+    card.position.y = lift;
+    group.add(card);
+    cards.push(card);
+    textureLoader
+      .loadAsync(new URL(`images/pastry/${name}.webp`, document.baseURI).href)
+      .then((tex) => {
+        if (disposed) return tex.dispose();
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        material.map = tex;
+        material.visible = true;
+        material.needsUpdate = true;
+        photoTextures.push(tex);
+        if (!running) renderFrameStatic();
+      })
+      .catch(() => {});
+    return group;
+  };
+  // each card turns to face the camera every frame, keeping only its own tilt in the picture plane
+  const cardTurn = new THREE.Quaternion();
+  const faceCamera = () => {
+    for (const card of cards) {
+      const holder = card.parent!;
+      holder.updateWorldMatrix(true, false);
+      holder.getWorldQuaternion(cardTurn).invert();
+      card.quaternion.copy(cardTurn).multiply(camera.quaternion);
+      card.rotateZ(holder.parent?.rotation.z ?? 0);
+    }
+  };
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 80);
   const root = new THREE.Group();
@@ -404,14 +272,19 @@ export function createPastryScene(
   scene.add(fill);
 
   /* ---------------- centrepiece: tartelette aux framboises ---------------- */
-  const cake = buildPlate(kit);
+  const TART_W = 2.45;
+  const TART_H = (TART_W * 1431) / 1600;
+  const cake = new THREE.Group();
+  // its photographed base sits just on the table
+  // the photographs carry their own light and cast no shadow; the contact pool grounds the tart
+  cake.add(photo('tart', 1600 / 1431, TART_H, TART_H / 2 - 0.24));
   const CAKE_SCALE = 1;
   cake.position.set(0.12, -0.88, 0.12);
   cake.rotation.set(0.08, -0.34, 0.06);
   cake.scale.setScalar(CAKE_SCALE);
   stage.add(cake);
 
-  /* ---------------- the table under the plate ----------------
+  /* ---------------- the table under the tart ----------------
      Invisible except for what lands on it: the key light's shadows (the plate's, and the
      floating pieces' falling onto the same surface) and a soft contact pool where plate meets
      table. It lives in the cake's group, so it tilts with the plate and touches it exactly. */
@@ -435,7 +308,7 @@ export function createPastryScene(
   poolCtx.fillRect(0, 0, 256, 256);
   const poolTexture = new THREE.CanvasTexture(poolCanvas);
   poolTexture.colorSpace = THREE.SRGBColorSpace;
-  const poolGeo = new THREE.PlaneGeometry(4.3, 4.3);
+  const poolGeo = new THREE.PlaneGeometry(3.4, 3.4);
   const poolMat = new THREE.MeshBasicMaterial({
     map: poolTexture,
     transparent: true,
@@ -479,35 +352,23 @@ export function createPastryScene(
     return outer;
   };
 
-  // three-macaron cloud: pistachio, blush, ivory
-  const stack = new THREE.Group();
-  const stackSpecs: Array<{ flavour: 'mint' | 'blush' | 'ivory'; y: number; x: number; z: number; ry: number }> = [
-    { flavour: 'mint', y: 0, x: 0, z: 0, ry: 0.25 },
-    { flavour: 'blush', y: 0.7, x: 0.05, z: 0.03, ry: -0.32 },
-    { flavour: 'ivory', y: 1.4, x: -0.05, z: -0.03, ry: 0.55 },
-  ];
-  stackSpecs.forEach((s) => {
-    const m = buildMacaron(kit, s.flavour);
-    m.position.set(s.x, s.y, s.z);
-    m.rotation.y = s.ry;
-    stack.add(m);
-  });
-  addFloater(stack, {
-    pos: [-1.44, 1.42, 0.35],
-    rot: [0.12, 0.5, 0.24],
-    scale: 0.48,
+  // a four-flavour macaron stack, top left
+  addFloater(photo('stack', 864 / 2048, 1.0), {
+    pos: [-1.62, 1.62, 0.2],
+    rot: [0, 0, 0.16],
+    scale: 1.7,
     bob: 0.07,
     speed: 0.9,
     phase: 0.4,
-    sway: 0.045,
+    sway: 0.035,
     depth: 0.14,
   });
 
-  // single blush macaron, top right
-  addFloater(buildMacaron(kit, 'blush'), {
-    pos: [1.12, 1.12, 0.95],
-    rot: [0.5, -0.45, -0.42],
-    scale: 0.45,
+  // a cluster of raspberries, top right
+  addFloater(photo('berry-a', 341 / 305, 1.0), {
+    pos: [1.22, 1.2, 0.95],
+    rot: [0, 0, -0.3],
+    scale: 0.62,
     bob: 0.085,
     speed: 1.05,
     phase: 1.4,
@@ -515,12 +376,12 @@ export function createPastryScene(
     depth: 0.2,
   });
 
-  // single mint macaron, floating in front of the wordmark inside the second L's counter (see
-  // placeGapMacaron): the type sits between it and the cake, and it shades the letterforms
-  addFloater(buildMacaron(kit, 'mint'), {
+  // a pistachio macaron, floating in front of the wordmark inside the second L's counter (see
+  // placeGapPiece): the type sits between it and the tart
+  addFloater(photo('pistachio', 820 / 594, 1.0), {
     pos: [-1.38, -0.08, 2.35],
-    rot: [0.36, 0.5, 0.56],
-    scale: 0.24,
+    rot: [0, 0, 0.12],
+    scale: 0.3,
     bob: 0.075,
     speed: 1.15,
     phase: 2.3,
@@ -578,19 +439,19 @@ export function createPastryScene(
     });
   });
 
-  // loose raspberries (the coded berry, replaced by the scan once loaded)
-  const berries: Array<{ pos: [number, number, number]; rot: [number, number, number]; s: number; phase: number }> = [
-    { pos: [-1.16, 2.3, 0.25], rot: [0.3, 0.9, 0.5], s: 0.85, phase: 0.6 },
-    { pos: [1.72, 0.56, 0.45], rot: [1.2, 0.2, -0.4], s: 0.95, phase: 1.8 },
+  // loose raspberries
+  const berries: Array<{ name: 'berry-b' | 'berry-c'; pos: [number, number, number]; z: number; s: number; phase: number }> = [
+    { name: 'berry-c', pos: [-0.05, 2.12, 0.25], z: 0.5, s: 0.26, phase: 0.6 },
+    { name: 'berry-b', pos: [1.78, 0.5, 0.45], z: -0.4, s: 0.36, phase: 1.8 },
     // floats in the first L's counter (see the counter fits below)
-    { pos: [-1.98, 0.04, 0.35], rot: [0.7, 2.2, 0.2], s: 0.9, phase: 2.7 },
-    { pos: [1.34, -1.02, 1.1], rot: [2.2, 0.5, 0.3], s: 0.8, phase: 4.8 },
-    { pos: [1.85, -0.42, 0.65], rot: [0.55, 0.7, -0.45], s: 0.9, phase: 1.2 },
+    { name: 'berry-b', pos: [-1.98, 0.04, 0.35], z: 0.2, s: 0.3, phase: 2.7 },
+    { name: 'berry-c', pos: [1.5, -0.95, 1.1], z: 0.3, s: 0.3, phase: 4.8 },
   ];
-  berries.forEach((b, i) => {
-    addFloater(buildRaspberry(kit, 31 + i * 7), {
+  const BERRY_ASPECT = { 'berry-b': 186 / 178, 'berry-c': 148 / 141 };
+  berries.forEach((b) => {
+    addFloater(photo(b.name, BERRY_ASPECT[b.name], 1.0), {
       pos: b.pos,
-      rot: b.rot,
+      rot: [0, 0, b.z],
       scale: b.s,
       bob: 0.08,
       speed: 1.1,
@@ -600,29 +461,6 @@ export function createPastryScene(
     });
   });
   const counterBerry = floaters.find((f) => f.baseX === -1.98)!;
-
-  /* ---------------- sugar dust & crumbs ---------------- */
-  const dustCount = narrow ? 34 : 58;
-  const dust = new THREE.InstancedMesh(kit.geometries.sphere, kit.materials.crumbMat, dustCount);
-  const rnd = mulberry32(77);
-  const dummy = new THREE.Object3D();
-  const tint = new THREE.Color();
-  for (let i = 0; i < dustCount; i++) {
-    dummy.position.set(
-      (rnd() - 0.5) * 4.7,
-      -1.5 + rnd() * 4.1,
-      (rnd() - 0.5) * 2.4,
-    );
-    dummy.scale.setScalar(0.012 + rnd() * 0.022);
-    dummy.updateMatrix();
-    dust.setMatrixAt(i, dummy.matrix);
-    const pick = rnd();
-    tint.set(pick > 0.66 ? 0xffc6d3 : pick > 0.33 ? 0xd6e6cf : 0xfff4e6);
-    dust.setColorAt(i, tint);
-  }
-  dust.instanceMatrix.needsUpdate = true;
-  if (dust.instanceColor) dust.instanceColor.needsUpdate = true;
-  stage.add(dust);
 
   /* ---------------- camera fit & resize ---------------- */
   let width = 1;
@@ -658,7 +496,7 @@ export function createPastryScene(
   const resize = () => {
     width = Math.max(1, host.clientWidth);
     height = Math.max(1, host.clientHeight);
-    const dprCap = narrow ? 1.75 : 2;
+    const dprCap = 2;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     renderer.setSize(width, height, false);
     // The canvas spans the whole hero so the wordmark can live in the scene, but the pastry is
@@ -793,8 +631,8 @@ export function createPastryScene(
   // each counter piece: which L it floats in, its bounding radius in its own units, its bob phase
   type CounterFit = { floater: Floater; nth: number; radius: number; phase: number; speed: number };
   const counterFits: CounterFit[] = [
-    { floater: gapFloater, nth: 2, radius: 1.03, phase: 2.3, speed: 1.15 }, // macaron: disc 1, half-height 0.25
-    { floater: counterBerry, nth: 1, radius: 0.26, phase: 2.7, speed: 1.1 }, // raspberry
+    { floater: gapFloater, nth: 2, radius: 0.74, phase: 2.3, speed: 1.15 }, // macaron card, 1.38 x 1
+    { floater: counterBerry, nth: 1, radius: 0.62, phase: 2.7, speed: 1.1 }, // raspberry card, 1.04 x 1
   ];
   const gaps: Array<CounterFit & { index: number; cx: number; cy: number; R: number }> = [];
   const gapWorld = new THREE.Vector3();
@@ -877,17 +715,10 @@ export function createPastryScene(
     });
   };
 
-  // A shallow focus on the wordmark and the cake, as a food photographer would set it: the stack
-  // at the back and the far pieces fall gently soft.
-  const dof = createDepthOfField(renderer);
-  const APERTURE = 4;
-  const cakeCentre = new THREE.Vector3();
+  // straight to the canvas: the photographs keep every pixel (no blur, no second tone mapping)
   const drawHero = () => {
-    camera.getWorldDirection(forward);
-    // focus midway between the letters' faces and the cake's centre: both read sharp
-    const wordD = tmpV.copy(WORD_ANCHOR).sub(camera.position).dot(forward);
-    const cakeD = cake.getWorldPosition(cakeCentre).sub(camera.position).dot(forward);
-    dof.render(scene, camera, (wordD + cakeD) / 2, APERTURE);
+    faceCamera();
+    renderer.render(scene, camera);
   };
 
   const renderFrameStatic = () => {
@@ -1064,7 +895,6 @@ export function createPastryScene(
       f.outer.rotation.x = f.baseRX + Math.sin(t * 0.43 + f.phase) * 0.055 + ppy * 0.07 + e.rx;
       f.outer.scale.setScalar(e.s);
     }
-    dust.rotation.y = Math.sin(t * 0.12) * 0.05;
 
     renderPage(driftPetals(t, Math.min(timer.getDelta(), 0.05)));
     if (!visible) return;
@@ -1105,7 +935,7 @@ export function createPastryScene(
     if (reducedMotion) return tl;
     const rnd = mulberry32(2021);
 
-    // a slow dolly of the whole set (it carries the dust), not a zoom
+    // a slow dolly of the whole set, not a zoom
     gsap.set(stage.position, { z: -1.6, y: -0.16 });
     gsap.set(stage.rotation, { y: 0.16 });
     tl.to(stage.position, { z: 0, duration: 3.6, ease: 'power2.out' }, 0)
@@ -1226,12 +1056,9 @@ export function createPastryScene(
       hdrTexture?.dispose();
       poolTexture.dispose();
       glyphGeometries.forEach((g) => g.dispose());
-      dof.dispose();
       window.removeEventListener('pointermove', onCursor);
       document.removeEventListener('pointerleave', onCursorGone);
-      flourNormal?.dispose();
-      scanMaterials.forEach((x) => x.dispose());
-      modelGeometries.forEach((g) => g.dispose());
+      photoTextures.forEach((x) => x.dispose());
       wordMat.dispose();
       renderer.dispose();
       if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss();
