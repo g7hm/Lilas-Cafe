@@ -53,6 +53,8 @@ export function createDepthOfField(renderer: THREE.WebGLRenderer) {
         float cCoc = cocOf(cDist);
         vec4 sum = texture2D(tColor, vUv);
         float wsum = 1.0;
+        // halation: the brightest highlights bleed softly, as they do through a real lens
+        vec3 glow = vec3(0.0);
         // 40 taps on a golden-angle spiral filling the largest blur disc
         for (int i = 1; i < 40; i++) {
           float fi = float(i);
@@ -65,15 +67,21 @@ export function createDepthOfField(renderer: THREE.WebGLRenderer) {
           bool behind = cDist >= 0.0 && (sDist < 0.0 || sDist > cDist);
           float reach = behind ? min(sCoc, cCoc) : sCoc;
           float w = smoothstep(r - 0.75, r + 0.75, reach);
-          sum += texture2D(tColor, uv) * w;
+          vec4 s = texture2D(tColor, uv);
+          sum += s * w;
           wsum += w;
+          glow += max(s.rgb - vec3(0.85), 0.0);
         }
         vec4 c = sum / wsum;
+        c.rgb += glow * (0.35 / 39.0);
         // tone map and encode the colour itself, then weight it by coverage again: encoding the
         // premultiplied value would brighten every soft edge (sRGB is not linear)
         gl_FragColor = vec4(c.rgb / max(c.a, 1e-4), c.a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        // fine, fixed film grain over the pastry only, so it reads photographed rather than rendered
+        float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+        gl_FragColor.rgb += (n - 0.5) * 0.028;
         gl_FragColor.rgb *= gl_FragColor.a;
       }
     `,
