@@ -5,6 +5,7 @@ import {
   createShadedFillingGeometry,
   createFootGeometry,
   createPetalGeometry,
+  mulberry32,
   createPlateGeometry,
   createShellGeometry,
   makeBumpTexture,
@@ -334,8 +335,46 @@ export function createPastryKit() {
     side: THREE.DoubleSide,
     envMapIntensity: 0.75,
   });
+  // a real pistachio: tan shell flecked darker, kernel half-wrapped in a papery purple-brown skin
+  const blotches = (seed: number, base: string, marks: Array<[string, number, number, number]>) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d')!;
+    const rnd = mulberry32(seed);
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 256, 256);
+    for (const [colour, count, size, blur] of marks) {
+      ctx.filter = `blur(${blur}px)`;
+      ctx.fillStyle = colour;
+      for (let i = 0; i < count; i++) {
+        const x = rnd() * 256;
+        const y = rnd() * 256;
+        const r = size * (0.4 + rnd());
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * (1.4 + rnd()), r, rnd() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+        // wrap around u so the sphere seam does not show
+        if (x < r * 3) { ctx.beginPath(); ctx.ellipse(x + 256, y, r * 1.6, r, 0, 0, Math.PI * 2); ctx.fill(); }
+      }
+    }
+    ctx.filter = 'none';
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    return tex;
+  };
+  const nutSkin = blotches(17, '#a3c070', [
+    ['rgba(122,74,86,0.55)', 22, 20, 8],
+    ['rgba(150,102,84,0.55)', 40, 9, 3],
+    ['rgba(196,214,140,0.5)', 30, 12, 5],
+  ]);
+  const nutShell = blotches(29, '#efdcc4', [
+    ['rgba(196,160,122,0.35)', 40, 14, 6],
+    ['rgba(150,112,84,0.55)', 160, 1.6, 0.6],
+  ]);
   const pistachioShell = new THREE.MeshPhysicalMaterial({
-    color: 0xf0dcc6,
+    map: nutShell,
+    color: 0xffffff,
     roughness: 0.7,
     clearcoat: 0.12,
     bumpMap: bumpFine,
@@ -343,7 +382,8 @@ export function createPastryKit() {
     envMapIntensity: 0.6,
   });
   const pistachioKernel = new THREE.MeshPhysicalMaterial({
-    color: 0x9dba6a,
+    map: nutSkin,
+    color: 0xffffff,
     roughness: 0.7,
     sheen: 0.4,
     sheenColor: new THREE.Color(0xe1eccb),
@@ -355,7 +395,7 @@ export function createPastryKit() {
     envMapIntensity: 0.6,
   });
 
-  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell, shellMottle, knife, veins, drag, frostMottle];
+  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell, shellMottle, knife, veins, drag, frostMottle, nutSkin, nutShell];
   const geometries = {
     shell,
     foot,
