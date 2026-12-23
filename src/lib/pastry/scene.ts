@@ -436,6 +436,7 @@ export function createPastryScene(
   const nuts: Array<{ pos: [number, number, number]; rot: [number, number, number]; s: number; phase: number }> = [
     { pos: [-1.16, 2.3, 0.25], rot: [0.3, 0.9, 0.5], s: 1.05, phase: 0.6 },
     { pos: [1.72, 0.56, 0.45], rot: [1.2, 0.2, -0.4], s: 1.0, phase: 1.8 },
+    // floats in the first L's counter (see the counter fits below)
     { pos: [-1.98, 0.04, 0.35], rot: [0.7, 2.2, 0.2], s: 0.95, phase: 2.7 },
     { pos: [0.86, -1.24, 0.9], rot: [0.2, 1.4, 0.6], s: 1.0, phase: 3.9 },
     { pos: [1.34, -1.02, 1.1], rot: [2.2, 0.5, 0.3], s: 0.9, phase: 4.8 },
@@ -452,6 +453,7 @@ export function createPastryScene(
       depth: 0.16,
     });
   });
+  const counterNut = floaters.find((f) => f.baseX === -1.98)!;
 
   // edible blossom
   addFloater(buildBlossom(kit), {
@@ -612,7 +614,6 @@ export function createPastryScene(
      sized so its bounding sphere, its bob and a margin clear both letters, and in front of them. */
   const GAP_MARGIN = 0.05; // em, also covers the extruded sides perspective reveals
   const GAP_BOB = 0.035; // em, the vertical float inside the counter
-  const MAC_RADIUS = 1.03; // a macaron's bounding radius in its own units (disc 1, half-height 0.25)
   const glyphPolys = new Map<string, THREE.Vector2[][]>();
   const crossings = (ch: string, y: number) => {
     let polys = glyphPolys.get(ch);
@@ -655,14 +656,27 @@ export function createPastryScene(
     }
     return null;
   };
-  let gap: { index: number; cx: number; cy: number; R: number } | null = null;
+  // each counter piece: which L it floats in, its bounding radius in its own units, its bob phase
+  type CounterFit = { floater: Floater; nth: number; radius: number; phase: number; speed: number };
+  const counterFits: CounterFit[] = [
+    { floater: gapFloater, nth: 2, radius: 1.03, phase: 2.3, speed: 1.15 }, // macaron: disc 1, half-height 0.25
+    { floater: counterNut, nth: 1, radius: 0.24, phase: 2.7, speed: 1.1 }, // split pistachio
+  ];
+  const gaps: Array<CounterFit & { index: number; cx: number; cy: number; R: number }> = [];
   const gapWorld = new THREE.Vector3();
 
-  const placeGapMacaron = (rect: DOMRect, hostBox: DOMRect, emPx: number, baselinePx: number, depth: number) => {
-    if (!gap) return;
+  const placeGapPiece = (
+    gap: (typeof gaps)[number],
+    rect: DOMRect,
+    hostBox: DOMRect,
+    emPx: number,
+    baselinePx: number,
+    depth: number,
+  ) => {
+    const gapFloater = gap.floater;
     const e = gapFloater.enter;
     const t = reducedMotion ? 0 : performance.now() / 1000;
-    const bob = Math.sin(t * 1.15 + 2.3) * GAP_BOB;
+    const bob = Math.sin(t * gap.speed + gap.phase) * GAP_BOB;
     const front = depth - 0.45; // just in front of the letters' faces
     const d = front - e.z; // the entrance starts deeper (e.z < 0) and glides forward along the ray
     pointAtDepth(rect.left - hostBox.left + gap.cx * emPx, baselinePx - (gap.cy + bob) * emPx, d, gapWorld);
@@ -671,7 +685,7 @@ export function createPastryScene(
     outer.position.copy(outer.parent!.worldToLocal(gapWorld));
     // world size fixed by the fit at its resting depth; farther away during the entrance, it only shrinks
     const worldR = gap.R * emPx * ((2 * front * Math.tan(V_FOV / 2)) / height);
-    outer.children[0].scale.setScalar(worldR / MAC_RADIUS);
+    outer.children[0].scale.setScalar(worldR / gap.radius);
   };
 
   const placeWord = () => {
@@ -695,7 +709,8 @@ export function createPastryScene(
       pointAtDepth(r.left - hostBox.left, r.top - hostBox.top + word!.ascent * scaleK, depth, letter.position);
       letter.quaternion.copy(camera.quaternion);
       letter.scale.setScalar(fontPx * scaleK * perPx);
-      if (gap && i === gap.index) placeGapMacaron(r, hostBox, fontPx * scaleK, r.top - hostBox.top + word!.ascent * scaleK, depth);
+      for (const gap of gaps)
+        if (i === gap.index) placeGapPiece(gap, r, hostBox, fontPx * scaleK, r.top - hostBox.top + word!.ascent * scaleK, depth);
     });
   };
 
@@ -938,17 +953,19 @@ export function createPastryScene(
     word.range.setStart(text, 0);
     word.range.setEnd(text, 1);
     word.boxEm = word.range.getBoundingClientRect().height / parseFloat(getComputedStyle(element).fontSize);
-    // the second L and the A after it: their spacing in em comes from the page's own layout
-    const li = chars.indexOf('L', chars.indexOf('L') + 1);
-    if (li > 0 && chars[li + 1]) {
-      const fontPx = parseFloat(getComputedStyle(element).fontSize);
-      word.range.setStart(text, li);
-      word.range.setEnd(text, li + 1);
-      const lLeft = word.range.getBoundingClientRect().left;
-      word.range.setStart(text, li + 1);
-      word.range.setEnd(text, li + 2);
-      const fit = solveGap(chars[li], chars[li + 1], (word.range.getBoundingClientRect().left - lLeft) / fontPx);
-      gap = fit && { index: li, ...fit };
+    // each piece's L and the letter after it: their spacing in em comes from the page's own layout
+    const fontPx = parseFloat(getComputedStyle(element).fontSize);
+    const leftOf = (i: number) => {
+      word!.range.setStart(text, i);
+      word!.range.setEnd(text, i + 1);
+      return word!.range.getBoundingClientRect().left;
+    };
+    gaps.length = 0;
+    for (const c of counterFits) {
+      const li = chars.reduce<number[]>((acc, ch, i) => (ch === 'L' ? [...acc, i] : acc), [])[c.nth - 1];
+      if (li === undefined || !chars[li + 1]) continue;
+      const fit = solveGap(chars[li], chars[li + 1], (leftOf(li + 1) - leftOf(li)) / fontPx);
+      if (fit) gaps.push({ ...c, index: li, ...fit });
     }
     placeWord();
     if (!running) renderFrameStatic();
