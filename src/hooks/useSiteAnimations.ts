@@ -11,15 +11,28 @@ export function useSiteAnimations() {
     if (prefersReducedMotion()) return;
 
     const mm = gsap.matchMedia();
+    // Desktop sections are one screen each (styles/screens.css): a section's reveals play as one
+    // staggered build when it arrives, as a slide would, instead of waiting for each element to
+    // cross a line near the bottom edge that bottom-row content never reaches.
+    const screens = window.matchMedia('(min-width: 900px) and (min-height: 600px)').matches;
+    const builds = new Map<Element, number>();
+    const buildStep = (element: HTMLElement) => {
+      const scope = element.closest('main > section, footer');
+      if (!screens || !scope) return { delay: 0, scope: null };
+      const index = builds.get(scope) ?? 0;
+      builds.set(scope, index + 1);
+      return { delay: Math.min(index * 0.07, 0.6), scope };
+    };
+    const triggerFor = (element: HTMLElement, scope: Element | null, start: string) =>
+      scope
+        ? { trigger: scope, start: 'top 60%', once: true, invalidateOnRefresh: true }
+        : { trigger: element, start, once: true, invalidateOnRefresh: true };
+
     const ctx = gsap.context(() => {
       gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((element) => {
         const kind = element.dataset.reveal || 'up';
-        const trigger = {
-          trigger: element,
-          start: 'top 88%',
-          once: true,
-          invalidateOnRefresh: true,
-        };
+        const { delay, scope } = buildStep(element);
+        const trigger = triggerFor(element, scope, 'top 88%');
 
         if (kind === 'image') {
           gsap.set(element, {
@@ -32,11 +45,8 @@ export function useSiteAnimations() {
             duration: 1.3,
             ease: 'power3.out',
             clearProps: 'clipPath,transform',
-            scrollTrigger: {
-              ...trigger,
-              trigger: element.parentElement ?? element,
-              start: 'top 86%',
-            },
+            delay,
+            scrollTrigger: scope ? trigger : triggerFor(element.parentElement ?? element, null, 'top 86%'),
           });
           return;
         }
@@ -62,6 +72,7 @@ export function useSiteAnimations() {
           duration: 0.88,
           ease: 'power3.out',
           clearProps: 'opacity,visibility,transform',
+          delay,
           scrollTrigger: trigger,
         });
       });
@@ -70,6 +81,7 @@ export function useSiteAnimations() {
         const children = Array.from(group.children) as HTMLElement[];
         if (!children.length) return;
 
+        const { delay, scope } = buildStep(group);
         gsap.set(children, { y: 22, autoAlpha: 0 });
         gsap.to(children, {
           y: 0,
@@ -78,12 +90,8 @@ export function useSiteAnimations() {
           stagger: 0.075,
           ease: 'power3.out',
           clearProps: 'opacity,visibility,transform',
-          scrollTrigger: {
-            trigger: group,
-            start: 'top 86%',
-            once: true,
-            invalidateOnRefresh: true,
-          },
+          delay,
+          scrollTrigger: triggerFor(group, scope, 'top 86%'),
         });
       });
     });

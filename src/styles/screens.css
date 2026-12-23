@@ -1,0 +1,268 @@
+/* ==================================================================
+   One section, one screen (desktop)
+   ------------------------------------------------------------------
+   The desktop stepper (getStops in lib/scroll.ts) moves a whole screen
+   per gesture, so every section below the hero is composed to fit the
+   viewport exactly: type and pictures scale with the screen's height,
+   and tall single-column stacks become side-by-side compositions.
+   Checked by scripts/snap-check.mjs at 1440x900 down to 1366x768.
+   ================================================================== */
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .section {
+    --screen-top: calc(var(--nav-h) + 2vh);
+    --screen-bottom: 2.6vh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100svh;
+    padding-top: var(--screen-top);
+    padding-bottom: var(--screen-bottom);
+  }
+
+  .section > .container {
+    width: 100%;
+  }
+
+  .display {
+    font-size: min(clamp(2.85rem, 5.3vw, 5.3rem), 8vh);
+  }
+
+  .eyebrow {
+    margin-bottom: 1.6vh;
+  }
+
+  /* ---------- Story: picture left at screen height, copy right ---------- */
+  .story__media {
+    padding-bottom: 2vh;
+  }
+
+  .story__main {
+    width: auto;
+    height: min(62vh, 620px);
+  }
+
+  .story__inset {
+    width: min(15vw, 22vh);
+  }
+
+  .story__caption {
+    display: none;
+  }
+
+  .story__copy .display {
+    margin-bottom: 2.2vh;
+  }
+
+  .story__lead {
+    font-size: min(clamp(1.04rem, 1.25vw, 1.16rem), 2.2vh);
+    line-height: 1.62;
+  }
+
+  .story__copy > p {
+    font-size: min(1rem, 2vh);
+    line-height: 1.62;
+  }
+
+  .story__copy > p + p {
+    margin-top: 1.2vh;
+  }
+
+  .story__facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.4rem;
+    margin: 2.2vh 0;
+    padding: 1.7vh 0;
+  }
+
+  .story__facts li {
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .story__facts span {
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  /* ---------- Menu: compact head, picture and two-column list ---------- */
+  .menu .display {
+    font-size: min(clamp(2.85rem, 5.3vw, 5.3rem), 6.6vh, 4.3vw);
+  }
+
+  /* the two headline lines run as one, beside a wider aside */
+  .menu__headline-line {
+    display: inline;
+  }
+
+  .menu__headline-line + .menu__headline-line {
+    margin-left: 0.24em;
+  }
+
+  .menu__head-aside {
+    max-width: min(34rem, 36vw);
+  }
+
+  .menu__head-note {
+    margin-top: 0.8vh;
+  }
+
+  .menu__tabs {
+    margin-top: 2vh;
+  }
+
+  .menu__tab {
+    font-size: min(1.75rem, 3vh);
+  }
+
+  .menu__panel {
+    align-items: start;
+    margin-top: 2.2vh;
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  }
+
+  .menu__figure {
+    width: auto;
+  }
+
+  .menu__figure-inner {
+    height: min(46vh, 520px);
+    aspect-ratio: 4 / 5;
+  }
+
+  .menu__title {
+    font-size: min(clamp(2rem, 3.2vw, 2.85rem), 4.2vh);
+  }
+
+  .menu__blurb {
+    margin-top: 0.8vh;
+    font-size: min(0.96rem, 1.95vh);
+    line-height: 1.55;
+  }
+
+  .menu__items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.4rem;
+    margin-top: 1.4vh;
+  }
+
+  .menu__row {
+    padding: 1vh 0;
+  }
+
+  /* ---------- Specials: art scales with the screen ---------- */
+  .specials__head {
+    margin-bottom: 2.4vh;
+  }
+
+  .specials__title {
+    font-size: min(clamp(3rem, 6.4vw, 6.4rem), 9vh);
+  }
+
+  .specials__art {
+    width: min(500px, 47vh);
+    min-height: 0;
+    aspect-ratio: 500 / 560;
+  }
+
+  .specials__copy {
+    font-size: min(1.06rem, 2.1vh);
+  }
+
+  .specials__also {
+    margin-top: 3vh;
+    padding-top: 2.2vh;
+  }
+
+  /* ---------- Space: the five rooms as one bento wall ---------- */
+  .space {
+    height: 100svh;
+  }
+
+  .space > .container {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .space__head {
+    margin-bottom: 3vh;
+  }
+
+  .space__grid {
+    grid-template-columns: 1.45fr 1fr 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .space__item,
+  .space__item--1,
+  .space__item--2,
+  .space__item--3,
+  .space__item--4,
+  .space__item--5 {
+    position: relative;
+    grid-column: auto;
+    margin-top: 0;
+    min-height: 0;
+  }
+
+  .space__item--1 {
+    grid-row: span 2;
+  }
+
+  .space__item .space__tile,
+  .space__item--1 .space__tile {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  /* a wall of photographs speaks for itself; the lightbox still names each room */
+  .space__caption {
+    display: none;
+  }
+
+  /* ---------- Journal: shorter pictures ---------- */
+  .journal__head {
+    margin-bottom: 3.4vh;
+  }
+
+  .post__media {
+    aspect-ratio: auto;
+    height: min(30vh, 300px);
+  }
+
+  /* ---------- Visit: tighter rhythm, map at screen height ---------- */
+  .visit__lead {
+    margin-top: 1.4vh;
+  }
+
+  .visit__address {
+    margin-top: 2.4vh;
+  }
+
+  .visit__actions {
+    margin-top: 2.2vh;
+  }
+
+  .visit__details {
+    margin-top: 2.4vh;
+    padding-top: 2.2vh;
+  }
+
+  .visit__notes {
+    gap: 0.4rem;
+    margin-top: 1.8vh;
+    padding-top: 1.6vh;
+  }
+
+  .visit__map {
+    width: min(100%, 64vh);
+    margin-left: auto;
+  }
+}

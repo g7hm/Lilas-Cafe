@@ -25,8 +25,11 @@ export function getStops(): number[] {
     const top = section.getBoundingClientRect().top + window.scrollY;
     stops.push(top);
     const content = section.querySelector('.container') ?? section;
-    // Rest where the content's last line clears the bottom edge with a little air.
-    const end = content.getBoundingClientRect().bottom + window.scrollY + 24 - vh;
+    // Rest where the content's last line clears the bottom edge with a little air, never past
+    // the section's own end (a section composed to exactly one screen needs no second stop).
+    const sectionBottom = top + section.offsetHeight;
+    const contentBottom = content.getBoundingClientRect().bottom + window.scrollY;
+    const end = Math.min(contentBottom + 24, sectionBottom) - vh;
     const overflow = end - top;
     if (overflow <= 2) continue;
     const n = Math.ceil(overflow / (vh - navH));

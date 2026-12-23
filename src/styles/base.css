@@ -126,15 +126,6 @@ p {
   padding-block: var(--section-y);
 }
 
-/* Desktop steps a screen at a time (getStops in lib/scroll.ts): the screen edge is the
-   breathing room, so sections keep only nav clearance on top and a short tail. */
-@media (pointer: fine) and (min-width: 900px) and (prefers-reduced-motion: no-preference) {
-  .section {
-    padding-top: calc(var(--nav-h) + clamp(16px, 3vh, 32px));
-    padding-bottom: clamp(24px, 4vh, 40px);
-  }
-}
-
 .sr-only {
   position: absolute;
   width: 1px;

@@ -61,8 +61,9 @@ for (const vp of viewports) {
 
   const steps = stops.slice(1).map((y, i) => y - stops[i]);
   expect(
-    steps.every((s) => s >= vp.height * 0.3 && s <= vp.height * 1.1),
-    `every step is between 30% and 110% of a screen (${steps.join(', ')})`,
+    // 115%: the hero's step also passes the marquee strip, which is not a stop.
+    steps.every((s) => s >= vp.height * 0.3 && s <= vp.height * 1.15),
+    `every step is between 30% and 115% of a screen (${steps.join(', ')})`,
   );
 
   const sectionTops = await page.evaluate(() =>
