@@ -40,16 +40,22 @@
         color: #7e2e4d;
       }
 
-      #site-loader__flower {
+      /* The spin sits on an HTML wrapper, not the <svg>: an HTML transform animation runs on
+         the compositor, so it keeps turning while the app bundle blocks the main thread. */
+      #site-loader__spin {
+        display: block;
         width: 68px;
         height: 68px;
+        will-change: transform;
+        animation: lilas-loader-spin 5.2s linear infinite;
+      }
+
+      #site-loader__flower {
+        display: block;
+        width: 100%;
+        height: 100%;
         color: #a3466c;
-        transform-box: fill-box;
-        transform: rotate(0deg);
-        transform-origin: center;
-        will-change: transform, opacity;
-        animation: lilas-loader-spin 5.2s linear -120ms infinite both,
-          lilas-loader-enter 640ms ease-out both;
+        animation: lilas-loader-enter 640ms ease-out both;
       }
 
       #site-loader__wordmark {
@@ -78,8 +84,12 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
+        #site-loader__spin {
+          animation: none;
+        }
+
         #site-loader__flower {
-          animation: lilas-loader-enter 180ms ease-out both;
+          animation-duration: 180ms;
         }
       }
     </style>
@@ -87,6 +97,7 @@
   <body aria-busy="true">
     <div id="site-loader" role="status" aria-label="Loading Lilas">
       <!-- Same four-petal paths as FlowerMark in src/components/Icons.tsx. -->
+      <span id="site-loader__spin">
       <svg id="site-loader__flower" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <g fill="currentColor">
           <path d="M16 15.6C13.3 12 9.8 6.4 16 2.4c6.2 4 2.7 9.6 0 13.2Z" />
@@ -96,6 +107,7 @@
         </g>
         <circle cx="16" cy="16" r="2.5" fill="#fff9f2" />
       </svg>
+      </span>
       <span id="site-loader__wordmark">LILAS</span>
     </div>
     <div id="root"></div>

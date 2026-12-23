@@ -34,7 +34,10 @@ for (const match of [...html.matchAll(/<script\s+type="module"[^>]*><\/script>/g
   if (!src) continue;
   const jsPath = join(dist, src.replace(/^\.?\//, ''));
   const js = await readFile(jsPath, 'utf8');
-  html = html.replace(tag, () => `<script type="module">${safeCode(js, 'script')}</script>`);
+  // At the end of <body>, so the loader is parsed and painted before a megabyte of script.
+  // Module scripts are deferred either way, so run order is unchanged.
+  html = html.replace(tag, '');
+  html = html.replace('</body>', () => `<script type="module">${safeCode(js, 'script')}</script>\n</body>`);
 }
 
 await writeFile(htmlPath, html, 'utf8');
