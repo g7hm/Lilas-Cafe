@@ -2,3 +2,4 @@
 - refer designmd for design 
 - always do the first two steps before executing code
 - use LTS techstack , popular js framework for animation and visuals 
+- after finishing any change, commit it to git yourself (no need to ask the user)
