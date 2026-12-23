@@ -715,13 +715,17 @@ export function createPastryScene(
     });
   };
 
-  // A shallow focus on the wordmark and the cake's face, as a food photographer would set it:
-  // the stack at the back and the far petals fall gently soft.
+  // A shallow focus on the wordmark and the cake, as a food photographer would set it: the stack
+  // at the back and the far pieces fall gently soft.
   const dof = createDepthOfField(renderer);
-  const APERTURE = 6;
+  const APERTURE = 4;
+  const cakeCentre = new THREE.Vector3();
   const drawHero = () => {
     camera.getWorldDirection(forward);
-    dof.render(scene, camera, tmpV.copy(WORD_ANCHOR).sub(camera.position).dot(forward) + 0.35, APERTURE);
+    // focus midway between the letters' faces and the cake's centre: both read sharp
+    const wordD = tmpV.copy(WORD_ANCHOR).sub(camera.position).dot(forward);
+    const cakeD = cake.getWorldPosition(cakeCentre).sub(camera.position).dot(forward);
+    dof.render(scene, camera, (wordD + cakeD) / 2, APERTURE);
   };
 
   const renderFrameStatic = () => {
