@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import {
   createCakeGeometry,
-  createFillingGeometry,
+  createDollopGeometry,
+  createShadedFillingGeometry,
   createFootGeometry,
   createPetalGeometry,
   createPlateGeometry,
   createShellGeometry,
-  createSwirlGeometry,
   makeBumpTexture,
 } from './shapes';
 
@@ -18,25 +18,23 @@ export type PastryKit = ReturnType<typeof createPastryKit>;
  * deterministic.
  */
 export function createPastryKit() {
-  const bumpFine = makeBumpTexture(7, { base: 150, amp: 65, pores: 2600 });
-  bumpFine.repeat.set(3, 2);
-  const bumpShell = makeBumpTexture(23, { base: 138, amp: 84, pores: 1500 });
-  bumpShell.repeat.set(4, 3);
+  const bumpFine = makeBumpTexture(7, { base: 150, amp: 60, pores: 7000 });
+  bumpFine.repeat.set(3, 3);
+  // long, soft swells across the glaze: a poured surface is never optically flat
+  const glazeSwell = makeBumpTexture(53, { base: 140, amp: 90, pores: 0 });
+  glazeSwell.repeat.set(1, 1);
+  // almond-flour grain: smooth undulation with fine pores, projected from above (repeat 2)
+  const bumpShell = makeBumpTexture(23, { base: 140, amp: 46, pores: 5200, poreSize: 2.4 });
+  bumpShell.repeat.set(4, 4);
   const bumpCake = makeBumpTexture(41, { base: 150, amp: 34, pores: 900 });
   bumpCake.repeat.set(2, 1);
 
   /* ---------------- geometry ---------------- */
   const shell = createShellGeometry();
   const foot = createFootGeometry();
-  const filling = createFillingGeometry();
-  const swirlBig = createSwirlGeometry({ radius: 0.37, height: 0.44, pipe: 0.118, turns: 2.35 });
-  const swirlSmall = createSwirlGeometry({
-    radius: 0.26,
-    height: 0.3,
-    pipe: 0.088,
-    turns: 2.1,
-    steps: 120,
-  });
+  const filling = createShadedFillingGeometry();
+  const swirlBig = createDollopGeometry({ radius: 0.34, height: 0.5, ridges: 9, twist: 1.7 });
+  const swirlSmall = createDollopGeometry({ radius: 0.24, height: 0.34, ridges: 8, twist: 1.4 });
   const petal = createPetalGeometry();
   const cake = createCakeGeometry();
   const plate = createPlateGeometry();
@@ -47,69 +45,70 @@ export function createPastryKit() {
 
   /* ---------------- shells ---------------- */
   const shellMint = new THREE.MeshPhysicalMaterial({
-    color: 0xb5d3ae,
-    roughness: 0.56,
-    clearcoat: 0.34,
-    clearcoatRoughness: 0.52,
-    sheen: 0.55,
-    sheenRoughness: 0.8,
-    sheenColor: new THREE.Color(0xe4f2dc),
+    color: 0xb3d2ab,
+    vertexColors: true,
+    roughness: 0.68,
+    sheen: 0.28,
+    sheenRoughness: 0.55,
+    sheenColor: new THREE.Color(0xeaf5e2),
+    specularIntensity: 0.55,
     bumpMap: bumpShell,
-    bumpScale: 0.24,
-    envMapIntensity: 0.85,
+    bumpScale: 1.7,
+    envMapIntensity: 0.9,
   });
   const shellBlush = new THREE.MeshPhysicalMaterial({
-    color: 0xf0afbd,
-    roughness: 0.54,
-    clearcoat: 0.36,
-    clearcoatRoughness: 0.5,
-    sheen: 0.6,
-    sheenRoughness: 0.8,
-    sheenColor: new THREE.Color(0xffe2e8),
+    color: 0xf2adbc,
+    vertexColors: true,
+    roughness: 0.68,
+    sheen: 0.28,
+    sheenRoughness: 0.55,
+    sheenColor: new THREE.Color(0xffe6ec),
+    specularIntensity: 0.55,
     bumpMap: bumpShell,
-    bumpScale: 0.24,
-    envMapIntensity: 0.85,
+    bumpScale: 1.7,
+    envMapIntensity: 0.9,
   });
   const shellIvory = new THREE.MeshPhysicalMaterial({
-    color: 0xf6e4cb,
-    roughness: 0.6,
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.55,
-    sheen: 0.5,
-    sheenRoughness: 0.8,
-    sheenColor: new THREE.Color(0xfff5e6),
+    color: 0xf5e3c9,
+    vertexColors: true,
+    roughness: 0.68,
+    sheen: 0.28,
+    sheenRoughness: 0.55,
+    sheenColor: new THREE.Color(0xfff3e4),
+    specularIntensity: 0.55,
     bumpMap: bumpShell,
-    bumpScale: 0.24,
-    envMapIntensity: 0.8,
+    bumpScale: 1.7,
+    envMapIntensity: 0.9,
   });
 
   const footMint = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
     color: 0xc4dcbc,
-    roughness: 0.78,
-    clearcoat: 0.06,
+    roughness: 0.86,
     bumpMap: bumpFine,
-    bumpScale: 0.42,
+    bumpScale: 1.4,
     envMapIntensity: 0.55,
   });
   const footBlush = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
     color: 0xf5bfc9,
-    roughness: 0.78,
-    clearcoat: 0.06,
+    roughness: 0.86,
     bumpMap: bumpFine,
-    bumpScale: 0.42,
+    bumpScale: 1.4,
     envMapIntensity: 0.55,
   });
   const footIvory = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
     color: 0xf9ead5,
-    roughness: 0.8,
-    clearcoat: 0.05,
+    roughness: 0.86,
     bumpMap: bumpFine,
-    bumpScale: 0.42,
+    bumpScale: 1.4,
     envMapIntensity: 0.5,
   });
 
   /* ---------------- fillings & cream ---------------- */
   const fillPistachio = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
     color: 0xc4d9a6,
     roughness: 0.36,
     clearcoat: 0.25,
@@ -121,6 +120,7 @@ export function createPastryKit() {
     envMapIntensity: 0.7,
   });
   const fillRose = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
     color: 0xffe6d8,
     roughness: 0.36,
     clearcoat: 0.25,
@@ -130,6 +130,7 @@ export function createPastryKit() {
     envMapIntensity: 0.7,
   });
   const fillBlush = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
     color: 0xf6c3ce,
     roughness: 0.38,
     clearcoat: 0.22,
@@ -139,27 +140,30 @@ export function createPastryKit() {
     envMapIntensity: 0.7,
   });
 
+  // buttercream is satin, not lacquer: soft sheen, no clearcoat
   const creamPistachio = new THREE.MeshPhysicalMaterial({
-    color: 0xbfd6a2,
-    roughness: 0.4,
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.42,
-    sheen: 0.65,
-    sheenRoughness: 0.6,
-    sheenColor: new THREE.Color(0xe9f3d9),
+    vertexColors: true,
+    color: 0xc9dcb0,
+    roughness: 0.52,
+    sheen: 0.7,
+    sheenRoughness: 0.5,
+    sheenColor: new THREE.Color(0xeef6e2),
+    specularIntensity: 0.6,
     bumpMap: bumpFine,
-    bumpScale: 0.14,
+    bumpScale: 0.5,
     envMapIntensity: 0.9,
   });
+  // buttercream is satin, not lacquer: soft sheen, no clearcoat
   const creamRose = new THREE.MeshPhysicalMaterial({
-    color: 0xf7cfd3,
-    roughness: 0.4,
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.42,
-    sheen: 0.6,
-    sheenColor: new THREE.Color(0xffeef0),
+    vertexColors: true,
+    color: 0xf8d4d8,
+    roughness: 0.52,
+    sheen: 0.7,
+    sheenRoughness: 0.5,
+    sheenColor: new THREE.Color(0xfff0f2),
+    specularIntensity: 0.6,
     bumpMap: bumpFine,
-    bumpScale: 0.14,
+    bumpScale: 0.5,
     envMapIntensity: 0.9,
   });
 
@@ -167,14 +171,19 @@ export function createPastryKit() {
   const glaze = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.1,
+    roughness: 0.16,
+    roughnessMap: bumpCake,
     metalness: 0,
     clearcoat: 1,
-    clearcoatRoughness: 0.045,
-    roughnessMap: bumpCake,
-    ior: 1.48,
-    specularIntensity: 1,
-    envMapIntensity: 1.22,
+    clearcoatRoughness: 0.07,
+    bumpMap: glazeSwell,
+    bumpScale: 0.35,
+    ior: 1.47,
+    specularIntensity: 0.9,
+    sheen: 0.25,
+    sheenRoughness: 0.4,
+    sheenColor: new THREE.Color(0xffd6df),
+    envMapIntensity: 1.1,
   });
   const ivoryBand = new THREE.MeshPhysicalMaterial({
     color: 0xfff6ea,
@@ -276,7 +285,7 @@ export function createPastryKit() {
     envMapIntensity: 0.6,
   });
 
-  const textures = [bumpFine, bumpShell, bumpCake];
+  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell];
   const geometries = {
     shell,
     foot,

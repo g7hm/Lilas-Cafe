@@ -33,26 +33,40 @@ export function lathe(profile: Array<[number, number]>, segments = 96): THREE.La
 
 export function makeBumpTexture(
   seed: number,
-  { base = 150, amp = 70, pores = 2200, size = 256, cracks = 0 } = {},
+  { base = 150, amp = 70, pores = 2200, size = 512, cracks = 0, poreSize = 1.2 } = {},
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;
   const rnd = mulberry32(seed);
 
-  const image = ctx.createImageData(size, size);
-  for (let i = 0; i < image.data.length; i += 4) {
-    const v = Math.max(0, Math.min(255, base + (rnd() - 0.5) * amp));
-    image.data[i] = image.data[i + 1] = image.data[i + 2] = v;
-    image.data[i + 3] = 255;
-  }
-  ctx.putImageData(image, 0, 0);
+  // Layered smooth noise (5 octaves, upscaled with smoothing) reads as a surface; per-pixel
+  // static reads as sandpaper.
+  ctx.fillStyle = `rgb(${base},${base},${base})`;
+  ctx.fillRect(0, 0, size, size);
+  const octave = document.createElement('canvas');
+  const octx = octave.getContext('2d')!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  [8, 16, 32, 64, 128].forEach((cells, k) => {
+    octave.width = octave.height = cells;
+    const img = octx.createImageData(cells, cells);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.max(0, Math.min(255, base + (rnd() - 0.5) * amp * 2));
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.globalAlpha = [0.5, 0.36, 0.26, 0.2, 0.16][k];
+    ctx.drawImage(octave, 0, 0, size, size);
+  });
+  ctx.globalAlpha = 1;
 
   // tiny almond-flour pores
   for (let i = 0; i < pores; i++) {
     const x = rnd() * size;
     const y = rnd() * size;
-    const r = 0.3 + rnd() * 1.2;
+    const r = 0.3 + rnd() * poreSize;
     const v = base + (rnd() > 0.45 ? 1 : -1) * (18 + rnd() * 48);
     ctx.fillStyle = `rgba(${v},${v},${v},0.55)`;
     ctx.beginPath();
@@ -106,13 +120,47 @@ const SHELL_PROFILE: Array<[number, number]> = [
   [0.0, 0.484],
 ];
 
-export function createShellGeometry(): THREE.LatheGeometry {
-  return lathe(SHELL_PROFILE, 96);
+/** Writes a grey vertex colour per vertex: a baked ambient-occlusion term the material multiplies in. */
+function bakeShade(geometry: THREE.BufferGeometry, shade: (x: number, y: number, z: number) => number) {
+  const pos = geometry.attributes.position as THREE.BufferAttribute;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const v = shade(pos.getX(i), pos.getY(i), pos.getZ(i));
+    colors[i * 3] = colors[i * 3 + 1] = colors[i * 3 + 2] = v;
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }
 
-export function createFootGeometry(ridges = 44, height = 0.155): THREE.BufferGeometry {
-  const radial = ridges * 3;
-  const rings = 5;
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+export function createShellGeometry(): THREE.LatheGeometry {
+  const geometry = lathe(SHELL_PROFILE, 128);
+  const pos = geometry.attributes.position as THREE.BufferAttribute;
+  const uv = geometry.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const a = Math.atan2(z, x);
+    // piped by hand: never quite round, the dome a touch lopsided
+    const r = 1 + 0.014 * Math.sin(3 * a + 0.7) + 0.008 * Math.sin(5 * a + 2.1);
+    const h = 1 + 0.045 * Math.sin(2 * a + 1.3) * smoothstep(0.1, 0.48, y);
+    pos.setXYZ(i, x * r, y * h, z * r);
+    // project the grain from above, so it never pinches at the dome's crown
+    uv.setXY(i, x * 0.5 + 0.5, z * 0.5 + 0.5);
+  }
+  geometry.computeVertexNormals();
+  // the rim that meets the foot sits in shadow; the crown catches the light
+  bakeShade(geometry, (_x, y) => 0.72 + 0.28 * smoothstep(0.0, 0.16, y));
+  return geometry;
+}
+
+export function createFootGeometry(ridges = 46, height = 0.155): THREE.BufferGeometry {
+  const radial = ridges * 4;
+  const rings = 14;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -122,12 +170,18 @@ export function createFootGeometry(ridges = 44, height = 0.155): THREE.BufferGeo
     const flare = Math.sin(Math.PI * t);
     for (let i = 0; i <= radial; i++) {
       const a = (i / radial) * TAU;
-      const ruffle =
-        Math.cos(ridges * a + 0.35 * Math.sin(3 * a)) * 0.036 + Math.sin(ridges * 0.5 * a) * 0.012;
-      const radius = 0.955 + 0.045 * flare + ruffle * (0.35 + 0.65 * flare);
-      const y = height * t + Math.sin(ridges * 0.5 * a) * 0.006;
+      // batter bubbles: whole-number frequencies only (so the frill closes seamlessly), with
+      // frequency modulation for uneven spacing and a slow swell for uneven size
+      const spacing = a * ridges + 0.9 * Math.sin(5 * a + 0.6) + 0.5 * Math.sin(11 * a + 2.2);
+      const size = 0.72 + 0.28 * Math.sin(9 * a + 1.1) * Math.sin(4 * a + 0.3);
+      const lump =
+        Math.pow(0.5 + 0.5 * Math.sin(spacing), 0.8) * size * 0.75 +
+        (0.5 + 0.5 * Math.sin(83 * a + 1.3 + t * 2.4)) * 0.25;
+      const ruffle = (lump - 0.45) * 0.055;
+      const radius = 0.95 + 0.05 * flare + ruffle * (0.25 + 0.75 * flare);
+      const y = height * t + (lump - 0.45) * 0.014 * flare + Math.sin(3 * a + 0.4) * 0.004;
       positions.push(Math.cos(a) * radius, y, Math.sin(a) * radius);
-      uvs.push(i / radial, t);
+      uvs.push(Math.cos(a) * radius * 0.5 + 0.5, Math.sin(a) * radius * 0.5 + 0.5 + t * 0.08);
     }
   }
 
@@ -144,6 +198,20 @@ export function createFootGeometry(ridges = 44, height = 0.155): THREE.BufferGeo
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  // tucked under the shell above and below, and deep in the valleys between ridges
+  const posAttr = geometry.attributes.position as THREE.BufferAttribute;
+  const colors = new Float32Array(posAttr.count * 3);
+  for (let j = 0; j <= rings; j++) {
+    const edge = Math.sin(Math.PI * (j / rings));
+    for (let i = 0; i <= radial; i++) {
+      const idx = j * (radial + 1) + i;
+      const r = Math.hypot(posAttr.getX(idx), posAttr.getZ(idx));
+      const valley = smoothstep(0.93, 1.0, r);
+      const v = (0.5 + 0.5 * Math.pow(edge, 0.6)) * (0.78 + 0.22 * valley);
+      colors[idx * 3] = colors[idx * 3 + 1] = colors[idx * 3 + 2] = v;
+    }
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return geometry;
 }
 
@@ -160,71 +228,73 @@ export function createFillingGeometry(): THREE.LatheGeometry {
       [0.74, 0.228],
       [0.0, 0.228],
     ],
-    80,
+    96,
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Piped pistachio cream rosette (a ridged, tapered spiral)           */
-/* ------------------------------------------------------------------ */
+export function createShadedFillingGeometry(): THREE.LatheGeometry {
+  const geometry = createFillingGeometry();
+  // pressed between two shells: dark where it meets them, lit at its bulging waist
+  bakeShade(geometry, (_x, y) => 0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, Math.max(0, y / 0.228))));
+  return geometry;
+}
 
-type SwirlOptions = {
-  radius?: number;
-  height?: number;
-  turns?: number;
-  pipe?: number;
-  taper?: number;
-  ridges?: number;
-  steps?: number;
-  sides?: number;
-};
-
-export function createSwirlGeometry({
+/**
+ * A star-tip piped dollop: a turned bulb that tapers to a curled tip, scored by the nozzle's
+ * teeth into ridges that twist as the bag is lifted. Replaces the old spiral tube, whose turns
+ * had to intersect to look full.
+ */
+export function createDollopGeometry({
   radius = 0.36,
   height = 0.42,
-  turns = 2.35,
-  pipe = 0.115,
-  taper = 0.52,
-  ridges = 6,
-  steps = 150,
-  sides = 20,
-}: SwirlOptions = {}): THREE.BufferGeometry {
+  ridges = 8,
+  twist = 1.5,
+  radial = 192,
+  rings = 56,
+} = {}): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
-
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const ang = t * turns * TAU + 0.5;
-    const rad = radius * Math.pow(1 - t, 0.85) + 0.028;
-    const cy = height * Math.pow(t, 0.9);
-    const cx = Math.cos(ang) * rad;
-    const cz = Math.sin(ang) * rad;
-    const pr = pipe * (1 - taper * t);
-
-    for (let j = 0; j <= sides; j++) {
-      const phi = (j / sides) * TAU;
-      const ridge = 1 + 0.15 * Math.cos(ridges * phi + t * 8) + 0.05 * Math.cos(2 * phi + 1);
-      const cp = Math.cos(phi) * pr * ridge;
-      const sp = Math.sin(phi) * pr * ridge * 0.92;
-      positions.push(cx + Math.cos(ang) * cp, cy + sp, cz + Math.sin(ang) * cp);
-      uvs.push(j / sides, t);
+  for (let j = 0; j <= rings; j++) {
+    const t = j / rings;
+    // bulb that swells just above the base, then draws up to a point
+    const body = Math.pow(1 - t, 1.05) * (1 + 0.42 * Math.sin(Math.PI * Math.min(1, t * 1.25)));
+    const groove = 1 - 0.55 * t; // the teeth marks soften toward the tip
+    const lean = 0.18 * height * t * t * t; // the tip curls over as the bag lifts away
+    for (let i = 0; i <= radial; i++) {
+      const a = (i / radial) * TAU;
+      const tooth = 0.5 + 0.5 * Math.cos(ridges * (a + twist * t));
+      const r = radius * body * (0.9 + 0.17 * Math.pow(tooth, 1.6) * groove);
+      positions.push(Math.cos(a) * r + lean, height * t, Math.sin(a) * r);
+      uvs.push((a / TAU) * 2, t);
     }
   }
-
-  for (let i = 0; i < steps; i++) {
-    for (let j = 0; j < sides; j++) {
-      const a = i * (sides + 1) + j;
-      const b = a + sides + 1;
+  for (let j = 0; j < rings; j++) {
+    for (let i = 0; i < radial; i++) {
+      const a = j * (radial + 1) + i;
+      const b = a + radial + 1;
       indices.push(a, b, a + 1, b, b + 1, a + 1);
     }
   }
-
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  // the grooves between ridges and the foot of the dollop sit in shadow
+  const pos = geometry.attributes.position as THREE.BufferAttribute;
+  const colors = new Float32Array(pos.count * 3);
+  for (let j = 0; j <= rings; j++) {
+    const t = j / rings;
+    for (let i = 0; i <= radial; i++) {
+      const a = (i / radial) * TAU;
+      const tooth = 0.5 + 0.5 * Math.cos(ridges * (a + twist * t));
+      const v = (0.74 + 0.26 * Math.pow(tooth, 0.6)) * (0.7 + 0.3 * smoothstep(0, 0.14, t));
+      const k = (j * (radial + 1) + i) * 3;
+      colors[k] = colors[k + 1] = colors[k + 2] = v;
+    }
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return geometry;
 }
 

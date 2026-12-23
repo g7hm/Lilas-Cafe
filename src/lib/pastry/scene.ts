@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createPastryKit } from './materials';
 import {
   buildBlossom,
@@ -119,16 +120,43 @@ export function createPastryScene(
   });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  // Neutral keeps product colour true: ACES pushed the blush toward salmon, AgX greyed the
+  // pastels. Exposure stays under 1 so the key light, not the ambient, models the forms.
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const kit = createPastryKit();
   const scene = new THREE.Scene();
+  // The generated softbox studio lights the first frame; a photographed studio (CC0, Poly Haven
+  // studio_small_08) replaces it once loaded, for real reflections in the glaze and the shells.
   const envTexture = createStudioEnvironment(renderer);
   scene.environment = envTexture;
   scene.environmentIntensity = 0.92;
+  let hdrTexture: THREE.Texture | null = null;
+  let disposed = false;
+  new HDRLoader()
+    .loadAsync(new URL('hdr/studio_small_08_1k.hdr', document.baseURI).href)
+    .then((hdr) => {
+      if (disposed) {
+        hdr.dispose();
+        return;
+      }
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      hdrTexture = hdr;
+      scene.environment = hdr;
+      scene.environmentIntensity = 0.32;
+      // the mirror glaze reflects the studio at full strength: its gloss is in its reflections
+      kit.materials.glaze.envMap = hdr;
+      kit.materials.glaze.envMapIntensity = 1.35;
+      kit.materials.glaze.needsUpdate = true;
+      scene.environmentRotation.set(0, -0.9, 0);
+      if (!running) renderer.render(scene, camera);
+    })
+    .catch(() => {
+      // file:// builds cannot fetch: the generated studio stays
+    });
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 80);
   const root = new THREE.Group();
@@ -137,24 +165,25 @@ export function createPastryScene(
   scene.add(root);
 
   /* ---------------- lights ---------------- */
-  const hemi = new THREE.HemisphereLight(0xfff4ea, 0xe7b8c4, 0.55);
+  const hemi = new THREE.HemisphereLight(0xfff4ea, 0xe7b8c4, 0.18);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xfff2e2, 2.5);
+  const key = new THREE.DirectionalLight(0xfff2e2, 4.2);
   key.position.set(-1.9, 7.4, 4.0);
   key.target.position.set(0, 0.1, 0);
   key.castShadow = true;
   const narrow = typeof window !== 'undefined' && window.innerWidth < 760;
   key.shadow.mapSize.set(narrow ? 1024 : 2048, narrow ? 1024 : 2048);
-  key.shadow.camera.left = -3.6;
-  key.shadow.camera.right = 3.6;
-  key.shadow.camera.top = 3.8;
-  key.shadow.camera.bottom = -3.6;
+  key.shadow.camera.left = -2.8;
+  key.shadow.camera.right = 2.8;
+  key.shadow.camera.top = 3.2;
+  key.shadow.camera.bottom = -2.6;
   key.shadow.camera.near = 1;
   key.shadow.camera.far = 18;
-  key.shadow.bias = -0.0004;
-  key.shadow.normalBias = 0.03;
-  key.shadow.radius = 5;
+  key.shadow.bias = -0.0006;
+  key.shadow.normalBias = 0.05;
+  key.shadow.radius = 4;
+  key.shadow.blurSamples = 16;
   scene.add(key, key.target);
 
   const rim = new THREE.DirectionalLight(0xffaac6, 1.55);
@@ -165,15 +194,6 @@ export function createPastryScene(
   fill.position.set(4.6, 0.6, 4.8);
   scene.add(fill);
 
-  /* ---------------- soft shadow floor (invisible except for shadows) ---------------- */
-  const floorGeo = new THREE.PlaneGeometry(22, 22);
-  const floorMat = new THREE.ShadowMaterial({ color: 0x51404b, opacity: 0.2 });
-  const floor = new THREE.Mesh(floorGeo, floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0.15, -2.02, -0.1);
-  floor.receiveShadow = true;
-  root.add(floor);
-
   /* ---------------- centrepiece: le Jardin Pistache ---------------- */
   const cake = buildCake(kit);
   const CAKE_SCALE = 1;
@@ -181,6 +201,43 @@ export function createPastryScene(
   cake.rotation.set(0.08, -0.34, 0.06);
   cake.scale.setScalar(CAKE_SCALE);
   stage.add(cake);
+
+  /* ---------------- the table under the plate ----------------
+     Invisible except for what lands on it: the key light's shadows (the plate's, and the
+     floating pieces' falling onto the same surface) and a soft contact pool where plate meets
+     table. It lives in the cake's group, so it tilts with the plate and touches it exactly. */
+  const floorGeo = new THREE.PlaneGeometry(9, 9);
+  const floorMat = new THREE.ShadowMaterial({ color: 0x4a3040, opacity: 0.26 });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.176;
+  floor.receiveShadow = true;
+  cake.add(floor);
+
+  const poolCanvas = document.createElement('canvas');
+  poolCanvas.width = poolCanvas.height = 256;
+  const poolCtx = poolCanvas.getContext('2d')!;
+  const pool = poolCtx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  pool.addColorStop(0, 'rgba(58, 34, 48, 0.55)');
+  pool.addColorStop(0.62, 'rgba(58, 34, 48, 0.42)');
+  pool.addColorStop(0.74, 'rgba(58, 34, 48, 0.16)');
+  pool.addColorStop(1, 'rgba(58, 34, 48, 0)');
+  poolCtx.fillStyle = pool;
+  poolCtx.fillRect(0, 0, 256, 256);
+  const poolTexture = new THREE.CanvasTexture(poolCanvas);
+  poolTexture.colorSpace = THREE.SRGBColorSpace;
+  const poolGeo = new THREE.PlaneGeometry(4.3, 4.3);
+  const poolMat = new THREE.MeshBasicMaterial({
+    map: poolTexture,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const contact = new THREE.Mesh(poolGeo, poolMat);
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.y = -0.174;
+  contact.renderOrder = -1;
+  cake.add(contact);
 
   /* ---------------- floating pâtisserie ---------------- */
   const floaters: Floater[] = [];
@@ -463,9 +520,10 @@ export function createPastryScene(
       });
       kit.textures.forEach((t) => t.dispose());
       kit.geometries.crumb.dispose();
+      disposed = true;
       envTexture.dispose();
-      floorGeo.dispose();
-      floorMat.dispose();
+      hdrTexture?.dispose();
+      poolTexture.dispose();
       renderer.dispose();
       if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss();
     },

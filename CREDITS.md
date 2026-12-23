@@ -34,3 +34,9 @@ Images were resized, cropped and converted to WebP for the web.
 - **Manrope** — SIL Open Font License 1.1
 
 Self-hosted via `@fontsource` packages.
+
+## 3D lighting
+
+| Where it appears | What | Source |
+| --- | --- | --- |
+| Hero 3D scene | Studio lighting environment (HDRI) | Poly Haven `studio_small_08` (CC0, https://polyhaven.com/a/studio_small_08) |

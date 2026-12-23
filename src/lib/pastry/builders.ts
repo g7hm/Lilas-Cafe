@@ -19,7 +19,8 @@ function add(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: T
     else m.scale.set(...o.scale);
   }
   m.castShadow = o.shadow ?? true;
-  m.receiveShadow = o.receive ?? false;
+  // every surface takes shadows: a macaron in a stack must darken the one beneath it
+  m.receiveShadow = o.receive ?? true;
   parent.add(m);
   return m;
 }
@@ -46,16 +47,11 @@ export function buildMacaron(kit: PastryKit, flavour: MacaronFlavour): THREE.Gro
   return g;
 }
 
-/** Piped cream rosette with a small tip bead on top. */
+/** A star-tip piped dollop of buttercream. */
 export function buildSwirl(kit: PastryKit, size: 'big' | 'small', material: 'pistachio' | 'rose' = 'pistachio') {
   const g = new THREE.Group();
-  const big = size === 'big';
   const m = material === 'pistachio' ? kit.materials.creamPistachio : kit.materials.creamRose;
-  add(g, big ? kit.geometries.swirlBig : kit.geometries.swirlSmall, m, {});
-  add(g, kit.geometries.sphere, m, {
-    pos: [0.02, big ? 0.43 : 0.292, 0.014],
-    scale: big ? 0.052 : 0.04,
-  });
+  add(g, size === 'big' ? kit.geometries.swirlBig : kit.geometries.swirlSmall, m, {});
   return g;
 }
 
@@ -178,6 +174,16 @@ export function buildCake(kit: PastryKit): THREE.Group {
   const random = mulberry32(2024);
 
   /* plate */
+  // baked occlusion: the plate darkens in a soft ring where the cake stands on it
+  const platePos = geo.plate.attributes.position as THREE.BufferAttribute;
+  const plateShade = new Float32Array(platePos.count * 3);
+  for (let i = 0; i < platePos.count; i++) {
+    const r = Math.hypot(platePos.getX(i), platePos.getZ(i));
+    const v = 1 - 0.42 * Math.exp(-(((r - 1.3) / 0.16) ** 2)) * (r > 1.3 ? 1 : 0.5);
+    plateShade[i * 3] = plateShade[i * 3 + 1] = plateShade[i * 3 + 2] = v;
+  }
+  geo.plate.setAttribute('color', new THREE.BufferAttribute(plateShade, 3));
+  mat.plateMat.vertexColors = true;
   const plate = add(g, geo.plate, mat.plateMat, { pos: [0, -0.078, 0], receive: true });
   plate.castShadow = true;
   const rimGeo = new THREE.TorusGeometry(1.755, 0.013, 10, 150);
@@ -195,6 +201,9 @@ export function buildCake(kit: PastryKit): THREE.Group {
     const t = Math.min(1, Math.max(0, pos.getY(i) / 1.085));
     if (t < 0.55) tmp.copy(low).lerp(mid, t / 0.55);
     else tmp.copy(mid).lerp(high, (t - 0.55) / 0.45);
+    // baked occlusion where the mousse sits on the plate
+    const y = pos.getY(i);
+    tmp.multiplyScalar(0.66 + 0.34 * Math.min(1, Math.max(0, y / 0.16)) ** 0.7);
     colors[i * 3] = tmp.r;
     colors[i * 3 + 1] = tmp.g;
     colors[i * 3 + 2] = tmp.b;
