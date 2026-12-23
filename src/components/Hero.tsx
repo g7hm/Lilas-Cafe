@@ -110,39 +110,73 @@ export function Hero({ onReserve, onReady }: HeroProps) {
       const finePointer = window.matchMedia('(pointer: fine)').matches;
 
       if (finePointer) {
+        // One damped spring feeds both the CSS layers and the WebGL scene, so they
+        // move together and velocity stays continuous (no jump when the target resets).
+        const OMEGA = 5.5; // spring stiffness: ~0.9s to settle
         let targetX = 0;
         let targetY = 0;
-        let curX = 0;
-        let curY = 0;
-        let lastX = 0;
-        let lastY = 0;
+        let x = 0;
+        let y = 0;
+        let vx = 0;
+        let vy = 0;
 
-        const onMove = (event: PointerEvent) => {
-          targetX = (event.clientX / window.innerWidth - 0.5) * 2;
-          targetY = (event.clientY / window.innerHeight - 0.5) * 2;
+        // Linear in the middle, easing off towards the edges (peak 1 at |u| ≈ 0.73, 0.5 at the edge).
+        const shape = (u: number) => {
+          const c = gsap.utils.clamp(-1, 1, u);
+          return (c * (1 - 0.7 * c ** 4)) / 0.585;
         };
-        const onLeave = () => {
+        const rest = () => {
           targetX = 0;
           targetY = 0;
         };
-        const tick = () => {
-          curX += (targetX - curX) * 0.075;
-          curY += (targetY - curY) * 0.075;
-          if (Math.abs(curX - lastX) < 0.0004 && Math.abs(curY - lastY) < 0.0004) return;
-          lastX = curX;
-          lastY = curY;
-          hero.style.setProperty('--mx', curX.toFixed(4));
-          hero.style.setProperty('--my', curY.toFixed(4));
+        const onMove = (event: PointerEvent) => {
+          if (event.pointerType === 'touch') return;
+          const rect = hero.getBoundingClientRect();
+          const top = Math.max(rect.top, 0);
+          const bottom = Math.min(rect.bottom, window.innerHeight);
+          const inside =
+            event.clientX >= rect.left &&
+            event.clientX <= rect.right &&
+            event.clientY >= top &&
+            event.clientY <= bottom;
+          if (!inside || bottom <= top) return rest();
+          targetX = shape(((event.clientX - rect.left) / rect.width - 0.5) * 2);
+          targetY = shape(((event.clientY - top) / (bottom - top) - 0.5) * 2);
+        };
+        // relatedTarget is null only when the pointer leaves the browser window.
+        const onOut = (event: PointerEvent) => {
+          if (!event.relatedTarget) rest();
+        };
+        const onVisibility = () => {
+          if (document.hidden) rest();
+        };
+
+        const tick = (_time: number, deltaMs: number) => {
+          const dt = Math.min(deltaMs, 50) / 1000;
+          vx += (OMEGA * OMEGA * (targetX - x) - 2 * OMEGA * vx) * dt;
+          vy += (OMEGA * OMEGA * (targetY - y) - 2 * OMEGA * vy) * dt;
+          const nx = x + vx * dt;
+          const ny = y + vy * dt;
+          if (Math.abs(nx - x) < 0.00005 && Math.abs(ny - y) < 0.00005 && targetX === x && targetY === y) return;
+          x = Math.abs(nx - targetX) < 0.0002 && Math.abs(vx) < 0.001 ? targetX : nx;
+          y = Math.abs(ny - targetY) < 0.0002 && Math.abs(vy) < 0.001 ? targetY : ny;
+          hero.style.setProperty('--mx', x.toFixed(4));
+          hero.style.setProperty('--my', y.toFixed(4));
+          scene.setPointer(x, y);
         };
 
         window.addEventListener('pointermove', onMove, { passive: true });
-        document.documentElement.addEventListener('pointerleave', onLeave);
-        window.addEventListener('blur', onLeave);
+        document.addEventListener('pointerout', onOut);
+        window.addEventListener('pointercancel', rest);
+        window.addEventListener('blur', rest);
+        document.addEventListener('visibilitychange', onVisibility);
         gsap.ticker.add(tick);
         cleanups.push(() => {
           window.removeEventListener('pointermove', onMove);
-          document.documentElement.removeEventListener('pointerleave', onLeave);
-          window.removeEventListener('blur', onLeave);
+          document.removeEventListener('pointerout', onOut);
+          window.removeEventListener('pointercancel', rest);
+          window.removeEventListener('blur', rest);
+          document.removeEventListener('visibilitychange', onVisibility);
           gsap.ticker.remove(tick);
           hero.style.removeProperty('--mx');
           hero.style.removeProperty('--my');

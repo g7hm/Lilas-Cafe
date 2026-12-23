@@ -14,6 +14,8 @@ export type PastryScene = {
   /** Plays the centrepiece entrance. Returns the timeline so the hero can offset it. */
   intro: () => gsap.core.Timeline;
   setScroll: (progress: number) => void;
+  /** Already-smoothed pointer influence in [-1, 1], driven by the hero. */
+  setPointer: (x: number, y: number) => void;
   resize: () => void;
   renderOnce: () => void;
   start: () => void;
@@ -244,11 +246,12 @@ export function createPastryScene(
     depth: 0.2,
   });
 
-  // single mint macaron, drifting low left
+  // single mint macaron, clustered under the stack: clear of the wordmark and its
+  // callout so it never reads as sliced by the front letters
   addFloater(buildMacaron(kit, 'mint'), {
-    pos: [-1.66, -0.46, 1.0],
+    pos: [-0.98, 0.78, 1.0],
     rot: [0.36, 0.5, 0.56],
-    scale: 0.33,
+    scale: 0.3,
     bob: 0.075,
     speed: 1.15,
     phase: 2.3,
@@ -365,17 +368,12 @@ export function createPastryScene(
   let scrollP = 0;
   let px = 0;
   let py = 0;
-  let targetPx = 0;
-  let targetPy = 0;
   const timer = new THREE.Timer();
   const BASE_RY = -0.06;
 
   const renderFrame = () => {
     timer.update();
     const t = timer.getElapsed();
-    const ease = reducedMotion ? 1 : 0.065;
-    px += (targetPx - px) * ease;
-    py += (targetPy - py) * ease;
 
     root.rotation.y = BASE_RY + px * 0.17 + Math.sin(t * 0.28) * 0.022;
     root.rotation.x = py * 0.11;
@@ -391,16 +389,6 @@ export function createPastryScene(
     dust.rotation.y = Math.sin(t * 0.12) * 0.05;
 
     renderer.render(scene, camera);
-  };
-
-  const onPointerMove = (event: PointerEvent) => {
-    if (event.pointerType === 'touch') return;
-    targetPx = (event.clientX / window.innerWidth - 0.5) * 2;
-    targetPy = (event.clientY / window.innerHeight - 0.5) * 2;
-  };
-  const onPointerLeave = () => {
-    targetPx = 0;
-    targetPy = 0;
   };
 
   const start = () => {
@@ -448,10 +436,6 @@ export function createPastryScene(
     return tl;
   };
 
-  window.addEventListener('pointermove', onPointerMove, { passive: true });
-  document.documentElement.addEventListener('pointerleave', onPointerLeave);
-  window.addEventListener('blur', onPointerLeave);
-
   resize();
 
   return {
@@ -459,15 +443,16 @@ export function createPastryScene(
     setScroll: (p) => {
       scrollP = p;
     },
+    setPointer: (x, y) => {
+      px = x;
+      py = y;
+    },
     resize,
     renderOnce,
     start,
     stop,
     dispose: () => {
       renderer.setAnimationLoop(null);
-      window.removeEventListener('pointermove', onPointerMove);
-      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
-      window.removeEventListener('blur', onPointerLeave);
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (mesh.isMesh) {

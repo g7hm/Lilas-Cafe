@@ -24,7 +24,7 @@
     var(--gutter),
     calc((100% - var(--container) - var(--gutter) * 2) / 2 + var(--gutter))
   );
-  --hx-word-size: clamp(9rem, 28.6vw, 34rem);
+  --hx-word-size: clamp(9rem, min(28.6vw, 52svh), 34rem);
   --hx-canvas-top: 0px;
   --hx-arch-w: clamp(280px, 32vw, 540px);
   --hx-arch-r: 16.5%;
@@ -400,7 +400,7 @@
 
 .hero__word--front {
   z-index: 3;
-  clip-path: inset(72% 0 0 0);
+  clip-path: inset(9% 0 0 0);
   text-shadow: none;
 }
 
