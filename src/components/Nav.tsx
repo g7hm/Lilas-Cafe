@@ -23,23 +23,40 @@ export function Nav({ onReserve }: NavProps) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Highlight whichever nav section sits at the reading line (~38% down the
+  // viewport). Position-based rather than ratio-based so it stays reliable
+  // with tall, uneven sections and smooth-scrolling landings.
   useEffect(() => {
-    const sections = SECTION_IDS.map((id) => document.getElementById(id)).filter(
-      (el): el is HTMLElement => Boolean(el),
-    );
-    if (!sections.length) return;
+    let frame = 0;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]) setActive(visible[0].target.id);
-      },
-      { rootMargin: '-38% 0px -52% 0px', threshold: [0, 0.01, 0.2] },
-    );
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.38;
+      let current: string | null = null;
+      for (const id of SECTION_IDS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= line && rect.bottom > line) {
+          current = id;
+          break;
+        }
+      }
+      setActive((prev) => (prev === current ? prev : current));
+    };
+
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
   }, []);
 
   // Close the mobile menu if the viewport grows into desktop territory.
@@ -145,6 +162,7 @@ function MobileMenu({ onClose, onReserve }: MobileMenuProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Site menu"
+      data-lenis-prevent
       ref={panelRef}
       tabIndex={-1}
     >

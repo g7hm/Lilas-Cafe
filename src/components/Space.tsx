@@ -128,6 +128,7 @@ function Lightbox({ images, index, onClose, onIndexChange }: LightboxProps) {
       role="dialog"
       aria-modal="true"
       aria-label={`Photograph ${index + 1} of ${images.length}: ${photo.caption}`}
+      data-lenis-prevent
       ref={panelRef}
       tabIndex={-1}
       onMouseDown={(event) => {

@@ -78,6 +78,7 @@ function ArticleModal({ article, onClose }: { article: JournalArticle; onClose: 
       role="dialog"
       aria-modal="true"
       aria-labelledby="article-title"
+      data-lenis-prevent
       ref={panelRef}
       tabIndex={-1}
       onMouseDown={(event) => {

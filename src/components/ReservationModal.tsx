@@ -151,6 +151,7 @@ export function ReservationModal({ onClose }: ReservationModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="reservation-title"
+      data-lenis-prevent
       ref={panelRef}
       tabIndex={-1}
       onMouseDown={(event) => {
