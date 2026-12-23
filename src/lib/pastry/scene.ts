@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { Font } from 'three/addons/loaders/FontLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import wordmarkGlyphs from './wordmark-glyphs.json';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createPastryKit } from './materials';
@@ -164,6 +165,29 @@ export function createPastryScene(
     })
     .catch(() => {
       // file:// builds cannot fetch: the generated studio stays
+    });
+
+  // Sculpted macaron shell and foot (scripts/blender/macaron.py: bubbled Voronoi feet, AO baked
+  // in context). They replace the coded shapes in every macaron once loaded.
+  let modelGeometries: THREE.BufferGeometry[] = [];
+  new GLTFLoader()
+    .loadAsync(new URL('models/macaron.glb', document.baseURI).href)
+    .then((gltf) => {
+      const byName = (n: string) => (gltf.scene.getObjectByName(n) as THREE.Mesh | undefined)?.geometry;
+      const shellGeo = byName('Shell');
+      const footGeo = byName('Foot');
+      if (disposed || !shellGeo || !footGeo) return;
+      modelGeometries = [shellGeo, footGeo];
+      stage.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        if (m.geometry === kit.geometries.shell) m.geometry = shellGeo;
+        else if (m.geometry === kit.geometries.foot) m.geometry = footGeo;
+      });
+      if (!running) renderFrameStatic();
+    })
+    .catch(() => {
+      // offline or file:// builds keep the coded shapes
     });
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 80);
@@ -701,6 +725,7 @@ export function createPastryScene(
       hdrTexture?.dispose();
       poolTexture.dispose();
       glyphGeometries.forEach((g) => g.dispose());
+      modelGeometries.forEach((g) => g.dispose());
       wordMat.dispose();
       renderer.dispose();
       if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss();
