@@ -1,0 +1,488 @@
+import * as THREE from 'three';
+import gsap from 'gsap';
+import { createPastryKit } from './materials';
+import {
+  buildBlossom,
+  buildCake,
+  buildMacaron,
+  buildPetal,
+  buildPistachio,
+} from './builders';
+import { mulberry32 } from './shapes';
+
+export type PastryScene = {
+  /** Plays the centrepiece entrance. Returns the timeline so the hero can offset it. */
+  intro: () => gsap.core.Timeline;
+  setScroll: (progress: number) => void;
+  resize: () => void;
+  renderOnce: () => void;
+  start: () => void;
+  stop: () => void;
+  dispose: () => void;
+};
+
+type Floater = {
+  outer: THREE.Group;
+  baseX: number;
+  baseY: number;
+  baseZ: number;
+  baseRX: number;
+  baseRY: number;
+  baseRZ: number;
+  bob: number;
+  speed: number;
+  phase: number;
+  sway: number;
+  depth: number;
+};
+
+type FloaterOptions = {
+  pos: [number, number, number];
+  rot?: [number, number, number];
+  scale?: number;
+  bob?: number;
+  speed?: number;
+  phase?: number;
+  sway?: number;
+  depth?: number;
+};
+
+/* ------------------------------------------------------------------ */
+/*  Studio environment (softboxes rendered into a PMREM cube map)      */
+/* ------------------------------------------------------------------ */
+
+function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const env = new THREE.Scene();
+  env.background = new THREE.Color(0x383034);
+  const geometries: THREE.BufferGeometry[] = [];
+  const materials: THREE.Material[] = [];
+
+  const panel = (
+    w: number,
+    h: number,
+    pos: [number, number, number],
+    color: [number, number, number],
+    target: [number, number, number] = [0, 0, 0],
+  ) => {
+    const geometry = new THREE.PlaneGeometry(w, h);
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    material.color.setRGB(color[0], color[1], color[2]);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...pos);
+    mesh.lookAt(...target);
+    env.add(mesh);
+    geometries.push(geometry);
+    materials.push(material);
+  };
+
+  // warm key softbox, upper left front
+  panel(7, 5.5, [-5.5, 6.5, 5.5], [7.2, 6.2, 5.3]);
+  // mint fill, right
+  panel(5.5, 6, [7.5, 2.2, 3.5], [1.9, 2.9, 2.4]);
+  // blush bounce, lower left
+  panel(6.5, 4, [-6, -2.2, 4], [2.8, 1.6, 1.9]);
+  // overhead silk
+  panel(8, 8, [0.5, 9.5, 0.5], [2.4, 2.3, 2.2]);
+  // neon-rose rim strip, back right
+  panel(1.3, 7, [5.5, 3.6, -5.5], [8.5, 2.1, 3.6]);
+  // cool ivory kicker, back left
+  panel(2.2, 6, [-6.5, 3, -5], [2.6, 2.6, 3.0]);
+  // narrow strip light in front for crisp glaze reflections
+  panel(1.1, 6.5, [2.5, 3.2, 8.5], [4.6, 4.2, 4.4]);
+  // warm floor bounce
+  panel(16, 16, [0, -6, 0], [0.34, 0.26, 0.29]);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const target = pmrem.fromScene(env, 0.035);
+  pmrem.dispose();
+  geometries.forEach((g) => g.dispose());
+  materials.forEach((m) => m.dispose());
+  return target.texture;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Scene assembly                                                     */
+/* ------------------------------------------------------------------ */
+
+export function createPastryScene(
+  canvas: HTMLCanvasElement,
+  host: HTMLElement,
+  reducedMotion: boolean,
+): PastryScene {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+
+  const kit = createPastryKit();
+  const scene = new THREE.Scene();
+  const envTexture = createStudioEnvironment(renderer);
+  scene.environment = envTexture;
+  scene.environmentIntensity = 0.92;
+
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 80);
+  const root = new THREE.Group();
+  const stage = new THREE.Group();
+  root.add(stage);
+  scene.add(root);
+
+  /* ---------------- lights ---------------- */
+  const hemi = new THREE.HemisphereLight(0xfff4ea, 0xe7b8c4, 0.55);
+  scene.add(hemi);
+
+  const key = new THREE.DirectionalLight(0xfff2e2, 2.5);
+  key.position.set(-1.9, 7.4, 4.0);
+  key.target.position.set(0, 0.1, 0);
+  key.castShadow = true;
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 760;
+  key.shadow.mapSize.set(narrow ? 1024 : 2048, narrow ? 1024 : 2048);
+  key.shadow.camera.left = -3.6;
+  key.shadow.camera.right = 3.6;
+  key.shadow.camera.top = 3.8;
+  key.shadow.camera.bottom = -3.6;
+  key.shadow.camera.near = 1;
+  key.shadow.camera.far = 18;
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.03;
+  key.shadow.radius = 5;
+  scene.add(key, key.target);
+
+  const rim = new THREE.DirectionalLight(0xffaac6, 1.55);
+  rim.position.set(4.8, 3.4, -4.2);
+  scene.add(rim);
+
+  const fill = new THREE.DirectionalLight(0xcfe8d2, 0.7);
+  fill.position.set(4.6, 0.6, 4.8);
+  scene.add(fill);
+
+  /* ---------------- soft shadow floor (invisible except for shadows) ---------------- */
+  const floorGeo = new THREE.PlaneGeometry(22, 22);
+  const floorMat = new THREE.ShadowMaterial({ color: 0x51404b, opacity: 0.2 });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0.15, -2.02, -0.1);
+  floor.receiveShadow = true;
+  root.add(floor);
+
+  /* ---------------- centrepiece: le Jardin Pistache ---------------- */
+  const cake = buildCake(kit);
+  const CAKE_SCALE = 1;
+  cake.position.set(0.12, -0.88, 0.12);
+  cake.rotation.set(0.08, -0.34, 0.06);
+  cake.scale.setScalar(CAKE_SCALE);
+  stage.add(cake);
+
+  /* ---------------- floating pâtisserie ---------------- */
+  const floaters: Floater[] = [];
+
+  const addFloater = (object: THREE.Object3D, o: FloaterOptions) => {
+    const outer = new THREE.Group();
+    const rot = o.rot ?? [0, 0, 0];
+    outer.position.set(...o.pos);
+    outer.rotation.set(...rot);
+    if (o.scale !== undefined) object.scale.setScalar(o.scale);
+    outer.add(object);
+    stage.add(outer);
+    floaters.push({
+      outer,
+      baseX: o.pos[0],
+      baseY: o.pos[1],
+      baseZ: o.pos[2],
+      baseRX: rot[0],
+      baseRY: rot[1],
+      baseRZ: rot[2],
+      bob: o.bob ?? 0.06,
+      speed: o.speed ?? 1,
+      phase: o.phase ?? 0,
+      sway: o.sway ?? 0.05,
+      depth: o.depth ?? 0.1,
+    });
+    return outer;
+  };
+
+  // three-macaron cloud: pistachio, blush, ivory
+  const stack = new THREE.Group();
+  const stackSpecs: Array<{ flavour: 'mint' | 'blush' | 'ivory'; y: number; x: number; z: number; ry: number }> = [
+    { flavour: 'mint', y: 0, x: 0, z: 0, ry: 0.25 },
+    { flavour: 'blush', y: 0.7, x: 0.05, z: 0.03, ry: -0.32 },
+    { flavour: 'ivory', y: 1.4, x: -0.05, z: -0.03, ry: 0.55 },
+  ];
+  stackSpecs.forEach((s) => {
+    const m = buildMacaron(kit, s.flavour);
+    m.position.set(s.x, s.y, s.z);
+    m.rotation.y = s.ry;
+    stack.add(m);
+  });
+  addFloater(stack, {
+    pos: [-1.44, 1.42, 0.35],
+    rot: [0.12, 0.5, 0.24],
+    scale: 0.48,
+    bob: 0.07,
+    speed: 0.9,
+    phase: 0.4,
+    sway: 0.045,
+    depth: 0.14,
+  });
+
+  // single blush macaron, top right
+  addFloater(buildMacaron(kit, 'blush'), {
+    pos: [1.12, 1.12, 0.95],
+    rot: [0.5, -0.45, -0.42],
+    scale: 0.45,
+    bob: 0.085,
+    speed: 1.05,
+    phase: 1.4,
+    sway: 0.07,
+    depth: 0.2,
+  });
+
+  // single mint macaron, drifting low left
+  addFloater(buildMacaron(kit, 'mint'), {
+    pos: [-1.66, -0.46, 1.0],
+    rot: [0.36, 0.5, 0.56],
+    scale: 0.33,
+    bob: 0.075,
+    speed: 1.15,
+    phase: 2.3,
+    sway: 0.08,
+    depth: 0.22,
+  });
+
+  // rose petals
+  const petals: Array<{ pos: [number, number, number]; rot: [number, number, number]; s: number; deep?: boolean; phase?: number }> = [
+    { pos: [-1.96, 0.98, 0.85], rot: [0.9, 0.8, 0.3], s: 0.42, deep: true, phase: 0.2 },
+    { pos: [-0.76, 2.32, 0.3], rot: [-0.5, 2.1, 0.7], s: 0.36, phase: 1.1 },
+    { pos: [1.72, 0.2, 0.55], rot: [1.2, 3.6, 0.4], s: 0.4, deep: true, phase: 2.0 },
+    { pos: [0.34, -1.3, 1.1], rot: [0.4, 5.1, 0.5], s: 0.34, phase: 3.3 },
+    { pos: [-1.28, -1.08, 0.6], rot: [1.1, 2.6, 0.3], s: 0.3, deep: true, phase: 4.1 },
+    { pos: [1.7, 1.55, 0.0], rot: [0.7, 4.2, 0.8], s: 0.36, phase: 5.0 },
+    { pos: [-0.12, 1.92, 1.2], rot: [1.3, 1.1, 0.2], s: 0.27, phase: 5.7 },
+  ];
+  petals.forEach((p, i) => {
+    addFloater(buildPetal(kit, p.deep ? 'deep' : 'blush'), {
+      pos: p.pos,
+      rot: p.rot,
+      scale: p.s,
+      bob: 0.09,
+      speed: 1.2 + (i % 3) * 0.16,
+      phase: p.phase ?? i,
+      sway: 0.16,
+      depth: 0.18 + (i % 3) * 0.05,
+    });
+  });
+
+  // split pistachios
+  const nuts: Array<{ pos: [number, number, number]; rot: [number, number, number]; s: number; phase: number }> = [
+    { pos: [-1.16, 2.3, 0.25], rot: [0.3, 0.9, 0.5], s: 1.05, phase: 0.6 },
+    { pos: [1.72, 0.56, 0.45], rot: [1.2, 0.2, -0.4], s: 1.0, phase: 1.8 },
+    { pos: [-1.98, 0.04, 0.35], rot: [0.7, 2.2, 0.2], s: 0.95, phase: 2.7 },
+    { pos: [0.86, -1.24, 0.9], rot: [0.2, 1.4, 0.6], s: 1.0, phase: 3.9 },
+    { pos: [1.34, -1.02, 1.1], rot: [2.2, 0.5, 0.3], s: 0.9, phase: 4.8 },
+  ];
+  nuts.forEach((n) => {
+    addFloater(buildPistachio(kit), {
+      pos: n.pos,
+      rot: n.rot,
+      scale: n.s,
+      bob: 0.08,
+      speed: 1.1,
+      phase: n.phase,
+      sway: 0.12,
+      depth: 0.16,
+    });
+  });
+
+  // edible blossom
+  addFloater(buildBlossom(kit), {
+    pos: [1.78, -0.42, 0.65],
+    rot: [0.55, 0.7, -0.45],
+    scale: 1.05,
+    bob: 0.06,
+    speed: 0.95,
+    phase: 1.2,
+    sway: 0.12,
+    depth: 0.18,
+  });
+
+  /* ---------------- sugar dust & crumbs ---------------- */
+  const dustCount = narrow ? 34 : 58;
+  const dust = new THREE.InstancedMesh(kit.geometries.sphere, kit.materials.crumbMat, dustCount);
+  const rnd = mulberry32(77);
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+  for (let i = 0; i < dustCount; i++) {
+    dummy.position.set(
+      (rnd() - 0.5) * 4.7,
+      -1.5 + rnd() * 4.1,
+      (rnd() - 0.5) * 2.4,
+    );
+    dummy.scale.setScalar(0.012 + rnd() * 0.022);
+    dummy.updateMatrix();
+    dust.setMatrixAt(i, dummy.matrix);
+    const pick = rnd();
+    tint.set(pick > 0.66 ? 0xffc6d3 : pick > 0.33 ? 0xd6e6cf : 0xfff4e6);
+    dust.setColorAt(i, tint);
+  }
+  dust.instanceMatrix.needsUpdate = true;
+  if (dust.instanceColor) dust.instanceColor.needsUpdate = true;
+  stage.add(dust);
+
+  /* ---------------- camera fit & resize ---------------- */
+  let width = 1;
+  let height = 1;
+  const FIT_HALF_W = 2.34;
+  const FIT_HALF_H = 2.28;
+  const LOOK_Y = 0.62;
+  const V_FOV = THREE.MathUtils.degToRad(28);
+
+  const resize = () => {
+    width = Math.max(1, host.clientWidth);
+    height = Math.max(1, host.clientHeight);
+    const dprCap = narrow ? 1.75 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+    renderer.setSize(width, height, false);
+    const aspect = width / height;
+    camera.aspect = aspect;
+    const visibleH = Math.max(FIT_HALF_H * 2, (FIT_HALF_W * 2) / aspect);
+    const dist = visibleH / 2 / Math.tan(V_FOV / 2);
+    camera.position.set(0, LOOK_Y + 1.45, dist);
+    camera.lookAt(0, LOOK_Y, 0);
+    camera.updateProjectionMatrix();
+    if (!running) renderer.render(scene, camera);
+  };
+
+  /* ---------------- motion state ---------------- */
+  let running = false;
+  let visible = true;
+  let scrollP = 0;
+  let px = 0;
+  let py = 0;
+  let targetPx = 0;
+  let targetPy = 0;
+  const timer = new THREE.Timer();
+  const BASE_RY = -0.06;
+
+  const renderFrame = () => {
+    timer.update();
+    const t = timer.getElapsed();
+    const ease = reducedMotion ? 1 : 0.065;
+    px += (targetPx - px) * ease;
+    py += (targetPy - py) * ease;
+
+    root.rotation.y = BASE_RY + px * 0.17 + Math.sin(t * 0.28) * 0.022;
+    root.rotation.x = py * 0.11;
+    root.position.y = -scrollP * 0.28;
+
+    for (const f of floaters) {
+      f.outer.position.y = f.baseY + Math.sin(t * f.speed + f.phase) * f.bob;
+      f.outer.position.x = f.baseX + Math.sin(t * 0.3 + f.phase * 1.7) * 0.045 + px * f.depth;
+      f.outer.rotation.z = f.baseRZ + Math.sin(t * f.speed * 0.72 + f.phase) * f.sway;
+      f.outer.rotation.y = f.baseRY + Math.sin(t * 0.34 + f.phase * 0.6) * 0.1 + px * 0.16;
+      f.outer.rotation.x = f.baseRX + Math.sin(t * 0.43 + f.phase) * 0.055 + py * 0.07;
+    }
+    dust.rotation.y = Math.sin(t * 0.12) * 0.05;
+
+    renderer.render(scene, camera);
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') return;
+    targetPx = (event.clientX / window.innerWidth - 0.5) * 2;
+    targetPy = (event.clientY / window.innerHeight - 0.5) * 2;
+  };
+  const onPointerLeave = () => {
+    targetPx = 0;
+    targetPy = 0;
+  };
+
+  const start = () => {
+    if (reducedMotion) {
+      renderer.render(scene, camera);
+      return;
+    }
+    if (!running) {
+      running = true;
+      timer.update();
+    }
+    visible = true;
+    renderer.setAnimationLoop(() => {
+      if (visible) renderFrame();
+    });
+  };
+
+  const stop = () => {
+    visible = false;
+  };
+
+  const renderOnce = () => {
+    renderer.render(scene, camera);
+  };
+
+  const intro = () => {
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    if (reducedMotion) return tl;
+    gsap.set(stage.scale, { x: 0.64, y: 0.64, z: 0.64 });
+    gsap.set(stage.position, { y: -0.32 });
+    gsap.set(stage.rotation, { y: 0.34, z: -0.07 });
+    const outers = floaters.map((f) => f.outer);
+    gsap.set(outers.map((o) => o.scale), { x: 0.001, y: 0.001, z: 0.001 });
+    gsap.set(cake.scale, { x: 0.55, y: 0.55, z: 0.55 });
+
+    tl.to(stage.scale, { x: 1, y: 1, z: 1, duration: 1.7 }, 0)
+      .to(stage.position, { y: 0, duration: 1.5 }, 0)
+      .to(stage.rotation, { y: 0, z: 0, duration: 1.7 }, 0)
+      .to(cake.scale, { x: CAKE_SCALE, y: CAKE_SCALE, z: CAKE_SCALE, duration: 1.25, ease: 'back.out(1.35)' }, 0.16)
+      .to(
+        outers.map((o) => o.scale),
+        { x: 1, y: 1, z: 1, duration: 0.85, ease: 'back.out(1.7)', stagger: 0.075 },
+        0.5,
+      );
+    return tl;
+  };
+
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  document.documentElement.addEventListener('pointerleave', onPointerLeave);
+  window.addEventListener('blur', onPointerLeave);
+
+  resize();
+
+  return {
+    intro,
+    setScroll: (p) => {
+      scrollP = p;
+    },
+    resize,
+    renderOnce,
+    start,
+    stop,
+    dispose: () => {
+      renderer.setAnimationLoop(null);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('blur', onPointerLeave);
+      scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.geometry?.dispose();
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          mats.forEach((m) => m?.dispose());
+        }
+      });
+      kit.textures.forEach((t) => t.dispose());
+      kit.geometries.crumb.dispose();
+      envTexture.dispose();
+      floorGeo.dispose();
+      floorMat.dispose();
+      renderer.dispose();
+      if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss();
+    },
+  };
+}

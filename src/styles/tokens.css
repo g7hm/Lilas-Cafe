@@ -1,5 +1,47 @@
 :root {
-  /* Lilas palette — lavender, cream, lilac, deep plum */
+  /* ================================================================== */
+  /*  Lilas brand palette (DESIGN.md)                                    */
+  /*  Pistachio × Blush Pink × Warm Ivory, with Deep Plum for contrast.  */
+  /*  All sections below the hero draw from these tokens.                */
+  /* ================================================================== */
+  --pistachio: #a9c9ae;
+  --mint: #c6dcc6;
+  --pale-pistachio: #e4ebdd;
+  --blush: #e9aeb7;
+  --bubblegum: #f3b9c5;
+  --warm-ivory: #fff9f2;
+  --soft-white: #fffefa;
+  --deep-plum: #51404b;
+  --neon-rose: #ff91b5;
+
+  /* Derived in-family tones — tonal steps, never new hues */
+  --plum-shade: #3e3039; /* deeper plum for footer, mobile menu & overlays */
+  --ink-muted: #584651; /* secondary copy on every pastel surface (≥4.5:1) */
+  --ink-body: #4a3a44; /* long-form body copy in modals */
+  --berry: #a3466c; /* rose-berry accent for display italics & links */
+  --berry-ink: #7e2e4d; /* deep berry for small accent labels (≥4.5:1) */
+  --sage-deep: #35533d; /* deep pistachio for small labels on green */
+  --pistachio-deep: #7fa184; /* decorative sage, echoes the hero mark */
+  --blush-tint: #f7e3e7; /* soft blush surface */
+
+  /* On-dark text, rules & overlays */
+  --on-dark: #fff9f2;
+  --on-dark-soft: rgba(255, 249, 242, 0.76);
+  --on-dark-faint: rgba(255, 249, 242, 0.64);
+  --line-on-dark: rgba(255, 249, 242, 0.18);
+  --line-on-dark-soft: rgba(255, 249, 242, 0.1);
+  --overlay: rgba(46, 35, 42, 0.72);
+  --overlay-strong: rgba(37, 28, 34, 0.975);
+
+  /* Form feedback — berry-based error tones */
+  --danger: #b23b5c;
+  --danger-ring: rgba(178, 59, 92, 0.2);
+  --danger-soft: #fbeef2;
+
+  /* ================================================================== */
+  /*  Legacy palette — retained for the approved hero and the shared     */
+  /*  transparent navigation over it. Do not use below the hero.         */
+  /* ================================================================== */
   --cream: #fbf5ee;
   --ivory: #fffbf6;
   --lilac-mist: #ebe2f5;
@@ -16,9 +58,10 @@
   --rose-ink: #b33f6c;
   --sage: #4e9a6a;
 
-  --line: rgba(53, 36, 61, 0.14);
-  --line-soft: rgba(53, 36, 61, 0.09);
-  --line-light: rgba(251, 245, 238, 0.18);
+  --line: rgba(81, 64, 75, 0.16);
+  --line-soft: rgba(81, 64, 75, 0.1);
+  --line-strong: rgba(81, 64, 75, 0.3);
+  --line-light: rgba(255, 249, 242, 0.18);
 
   --font-display: 'Instrument Serif', 'Iowan Old Style', 'Times New Roman', serif;
   --font-sans: 'Manrope Variable', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -36,6 +79,6 @@
   --radius-md: 20px;
   --radius-lg: 28px;
 
-  --shadow-soft: 0 18px 50px rgba(53, 36, 61, 0.12);
-  --shadow-lift: 0 28px 70px rgba(53, 36, 61, 0.22);
+  --shadow-soft: 0 18px 50px rgba(81, 64, 75, 0.14);
+  --shadow-lift: 0 28px 70px rgba(81, 64, 75, 0.24);
 }

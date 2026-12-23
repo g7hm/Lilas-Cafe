@@ -465,7 +465,7 @@ function MapIllustration() {
         role="img"
         aria-label="Illustrated map showing Lilas at 18 Ledbury Mews North, just off Ledbury Road and a seven-minute walk from Notting Hill Gate station"
       >
-        <rect width="600" height="640" fill="#E6DAF2" />
+        <rect width="600" height="640" fill="#E4EBDD" />
 
         {/* City blocks */}
         <g className="map-blocks">
@@ -484,12 +484,12 @@ function MapIllustration() {
 
         {/* Park */}
         <g className="map-park">
-          <rect x="414" y="36" width="158" height="126" rx="22" fill="#D6E4CF" />
-          <circle cx="440" cy="62" r="14" fill="#B7CDAF" />
-          <circle cx="462" cy="100" r="10" fill="#B7CDAF" />
-          <circle cx="550" cy="62" r="12" fill="#B7CDAF" />
-          <circle cx="544" cy="114" r="9" fill="#B7CDAF" />
-          <circle cx="498" cy="122" r="7" fill="#B7CDAF" />
+          <rect x="414" y="36" width="158" height="126" rx="22" fill="#C6DCC6" />
+          <circle cx="440" cy="62" r="14" fill="#A9C9AE" />
+          <circle cx="462" cy="100" r="10" fill="#A9C9AE" />
+          <circle cx="550" cy="62" r="12" fill="#A9C9AE" />
+          <circle cx="544" cy="114" r="9" fill="#A9C9AE" />
+          <circle cx="498" cy="122" r="7" fill="#A9C9AE" />
           <text x="493" y="84" textAnchor="middle" className="map-park-label">
             Ladbroke Square
           </text>
@@ -499,7 +499,7 @@ function MapIllustration() {
         </g>
 
         {/* Roads */}
-        <g className="map-roads" fill="none" stroke="#FBF5EE" strokeLinecap="round">
+        <g className="map-roads" fill="none" stroke="#FFFEFA" strokeLinecap="round">
           <path d="M 92 -20 C 102 150 72 380 118 660" strokeWidth="30" />
           <path d="M 300 -20 C 300 150 328 362 322 660" strokeWidth="24" />
           <path d="M -20 176 C 130 140 330 224 620 142" strokeWidth="28" />
@@ -522,7 +522,7 @@ function MapIllustration() {
         <path
           d="M 486 536 C 452 522 360 556 338 518 C 322 486 330 438 322 408 C 342 399 376 397 404 398"
           fill="none"
-          stroke="#7A57A3"
+          stroke="#A3466C"
           strokeWidth="2.6"
           strokeLinecap="round"
           strokeDasharray="1 8"
@@ -531,8 +531,8 @@ function MapIllustration() {
 
         {/* Tube station roundel */}
         <g transform="translate(486 552)">
-          <rect x="-19" y="-4.5" width="38" height="9" rx="2" fill="#FBF5EE" stroke="#35243D" strokeWidth="2.4" />
-          <circle r="11" fill="none" stroke="#35243D" strokeWidth="3.4" />
+          <rect x="-19" y="-4.5" width="38" height="9" rx="2" fill="#FFF9F2" stroke="#51404B" strokeWidth="2.4" />
+          <circle r="11" fill="none" stroke="#51404B" strokeWidth="3.4" />
           <text x="0" y="31" textAnchor="middle" className="map-station-label">
             Notting Hill Gate
           </text>
@@ -544,27 +544,27 @@ function MapIllustration() {
         {/* Lilas pin */}
         <g className="map-pin">
           <circle cx="406" cy="362" r="20" className="map-pin__pulse" />
-          <rect x="280" y="274" width="252" height="50" rx="25" fill="#FBF5EE" className="map-pin__chip" />
+          <rect x="280" y="274" width="252" height="50" rx="25" fill="#FFFEFA" className="map-pin__chip" />
           <text x="406" y="297" textAnchor="middle" className="map-pin__name">
             Lilas
           </text>
           <text x="406" y="312" textAnchor="middle" className="map-pin__address">
             18 Ledbury Mews North
           </text>
-          <path d="M 397 323 L 415 323 L 406 341 Z" fill="#FBF5EE" className="map-pin__chip" />
+          <path d="M 397 323 L 415 323 L 406 341 Z" fill="#FFFEFA" className="map-pin__chip" />
           <path
             d="M 406 402 C 392 384 388 375 388 362 A 18 18 0 1 1 424 362 C 424 375 420 384 406 402 Z"
-            fill="#35243D"
+            fill="#51404B"
           />
-          <circle cx="406" cy="362" r="7" fill="#FBF5EE" />
-          <circle cx="406" cy="362" r="2.6" fill="#9C82C4" />
+          <circle cx="406" cy="362" r="7" fill="#FFF9F2" />
+          <circle cx="406" cy="362" r="2.6" fill="#FF91B5" />
         </g>
 
         {/* Compass */}
         <g transform="translate(58 58)">
-          <circle r="24" fill="#FBF5EE" stroke="#CDB9E3" strokeWidth="1.2" />
-          <path d="M 0 -13 L 5 4 L 0 0 L -5 4 Z" fill="#35243D" />
-          <path d="M 0 13 L 4 3 L 0 6 L -4 3 Z" fill="#C8B3E3" />
+          <circle r="24" fill="#FFFEFA" stroke="#A9C9AE" strokeWidth="1.2" />
+          <path d="M 0 -13 L 5 4 L 0 0 L -5 4 Z" fill="#51404B" />
+          <path d="M 0 13 L 4 3 L 0 6 L -4 3 Z" fill="#E9AEB7" />
           <text x="0" y="-30" textAnchor="middle" className="map-compass-label">
             N
           </text>
@@ -572,7 +572,7 @@ function MapIllustration() {
 
         {/* Scale bar */}
         <g transform="translate(36 604)" className="map-scale">
-          <path d="M 0 0 H 64 M 0 -5 V 5 M 32 -3 V 3 M 64 -5 V 5" stroke="#5D4A66" strokeWidth="1.4" fill="none" />
+          <path d="M 0 0 H 64 M 0 -5 V 5 M 32 -3 V 3 M 64 -5 V 5" stroke="#584651" strokeWidth="1.4" fill="none" />
           <text x="72" y="4">
             100 m
           </text>

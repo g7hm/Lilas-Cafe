@@ -21,8 +21,8 @@ html.is-locked body {
 
 body {
   min-height: 100svh;
-  background: var(--cream);
-  color: var(--plum);
+  background: var(--warm-ivory);
+  color: var(--deep-plum);
   font-family: var(--font-sans);
   font-size: 1rem;
   font-weight: 450;
@@ -87,12 +87,12 @@ p {
 }
 
 ::selection {
-  background: var(--lavender);
-  color: var(--plum);
+  background: var(--bubblegum);
+  color: var(--deep-plum);
 }
 
 :focus-visible {
-  outline: 2px solid var(--violet);
+  outline: 2px solid var(--berry-ink);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -101,7 +101,7 @@ p {
 .footer,
 .mobile-menu,
 .lightbox {
-  --focus-color: #ecdfff;
+  --focus-color: var(--blush);
 }
 
 .space :focus-visible,
@@ -144,8 +144,8 @@ p {
   z-index: 500;
   padding: 0.85rem 1.2rem;
   border-radius: var(--radius-pill);
-  background: var(--plum);
-  color: var(--cream);
+  background: var(--deep-plum);
+  color: var(--warm-ivory);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -165,20 +165,20 @@ p {
   font-size: clamp(2.85rem, 5.3vw, 5.3rem);
   line-height: 0.98;
   letter-spacing: -0.015em;
-  color: var(--plum);
+  color: var(--deep-plum);
 }
 
 .display em {
   font-style: italic;
-  color: var(--violet);
+  color: var(--berry);
 }
 
 .display--light {
-  color: var(--cream);
+  color: var(--on-dark);
 }
 
 .display--light em {
-  color: var(--lavender);
+  color: var(--blush);
 }
 
 .eyebrow {
@@ -191,22 +191,22 @@ p {
   letter-spacing: 0.2em;
   line-height: 1.4;
   text-transform: uppercase;
-  color: var(--violet);
+  color: var(--berry-ink);
 }
 
 .eyebrow svg {
   width: 15px;
   height: 15px;
-  color: var(--wisteria);
+  color: var(--berry);
   flex: none;
 }
 
 .eyebrow--light {
-  color: var(--lavender);
+  color: var(--blush);
 }
 
 .eyebrow--light svg {
-  color: var(--lavender);
+  color: var(--blush);
 }
 
 /* ---------- Buttons & links ---------- */
@@ -254,8 +254,8 @@ p {
 }
 
 .btn--plum {
-  background: var(--plum);
-  color: var(--cream);
+  background: var(--deep-plum);
+  color: var(--warm-ivory);
 }
 
 .btn--plum::before {
@@ -263,13 +263,13 @@ p {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--wisteria);
+  background: var(--pistachio);
   transform: translateY(101%);
   transition: transform 0.45s var(--ease-out);
 }
 
 .btn--plum:hover {
-  color: #fff;
+  color: var(--deep-plum);
 }
 
 .btn--plum:hover::before {
@@ -278,23 +278,23 @@ p {
 
 .btn--outline {
   background: transparent;
-  border-color: rgba(53, 36, 61, 0.3);
-  color: var(--plum);
+  border-color: var(--line-strong);
+  color: var(--deep-plum);
 }
 
 .btn--outline:hover {
-  background: var(--plum);
-  border-color: var(--plum);
-  color: var(--cream);
+  background: var(--deep-plum);
+  border-color: var(--deep-plum);
+  color: var(--warm-ivory);
 }
 
 .btn--light {
-  background: var(--cream);
-  color: var(--plum);
+  background: var(--warm-ivory);
+  color: var(--deep-plum);
 }
 
 .btn--light:hover {
-  background: var(--lavender);
+  background: var(--pistachio);
 }
 
 .btn--text {
@@ -302,7 +302,7 @@ p {
   border-radius: 0;
   overflow: visible;
   background: none;
-  color: var(--plum);
+  color: var(--deep-plum);
 }
 
 .btn--text::after {
@@ -321,7 +321,7 @@ p {
 }
 
 .btn--text:hover {
-  color: var(--violet);
+  color: var(--berry);
 }
 
 .btn--text:hover::after {
@@ -349,7 +349,7 @@ p {
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: var(--plum);
+  color: var(--deep-plum);
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
   background-position: 0 100%;
@@ -366,7 +366,7 @@ p {
 }
 
 .link-arrow:hover {
-  color: var(--violet);
+  color: var(--berry);
   background-size: 0% 1px;
   background-position: 100% 100%;
 }
@@ -387,21 +387,21 @@ p {
 }
 
 .status-dot.is-open {
-  background: var(--sage);
+  background: var(--sage-deep);
 }
 
 .status-dot.is-open::after {
   content: '';
   position: absolute;
   inset: -4px;
-  border: 1px solid var(--sage);
+  border: 1px solid var(--sage-deep);
   border-radius: 50%;
   opacity: 0.55;
   animation: pulse-dot 2.4s ease-out infinite;
 }
 
 .status-dot.is-closed {
-  background: var(--rose);
+  background: var(--berry);
 }
 
 /* ---------- Wordmark & seal ---------- */
@@ -445,15 +445,15 @@ p {
 }
 
 .wordmark--light {
-  color: var(--cream);
+  color: var(--on-dark);
 }
 
 .wordmark--light .wordmark__mark {
-  color: var(--lavender);
+  color: var(--blush);
 }
 
 .wordmark--light .wordmark__sub {
-  color: rgba(251, 245, 238, 0.66);
+  color: var(--on-dark-soft);
 }
 
 .seal {
@@ -599,7 +599,7 @@ p {
   .seal__spin,
   .map-route,
   .map-pin__pulse,
-  .hero__ticket {
+  .hero__scroll-line::after {
     animation: none !important;
   }
 
