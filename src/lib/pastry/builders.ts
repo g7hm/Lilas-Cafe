@@ -62,6 +62,7 @@ export function buildRaspberry(kit: PastryKit, seed = 1): THREE.Group {
   const count = 38;
   const mesh = new THREE.InstancedMesh(kit.geometries.drupelet, kit.materials.berry, count);
   const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
   for (let i = 0; i < count; i++) {
     const k = (i + 0.5) / count;
     const y = 1 - 2 * k;
@@ -80,8 +81,13 @@ export function buildRaspberry(kit: PastryKit, seed = 1): THREE.Group {
     dummy.scale.set(s * (0.9 + rnd() * 0.15), s * (0.9 + rnd() * 0.15), s * (1.05 + rnd() * 0.2));
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
+    // ripeness varies bead to bead: some deeper crimson, a few paler towards the tip
+    const ripe = rnd();
+    tint.setRGB(0.82 + ripe * 0.22, 0.72 + ripe * 0.2 - (y < -0.6 ? 0 : 0.06), 0.78 + ripe * 0.2);
+    mesh.setColorAt(i, tint);
   }
   mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.castShadow = true;
   g.add(mesh);
 

@@ -261,12 +261,14 @@ export function createPastryKit() {
     envMapIntensity: 1.5,
   });
   const berry = new THREE.MeshPhysicalMaterial({
-    color: 0xd14f6c,
-    roughness: 0.34,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.3,
-    sheen: 0.35,
-    sheenColor: new THREE.Color(0xffc3d0),
+    // deeper crimson with a dusty bloom: a fresh berry is moist, not lacquered
+    color: 0xc23a58,
+    roughness: 0.42,
+    clearcoat: 0.18,
+    clearcoatRoughness: 0.35,
+    sheen: 0.6,
+    sheenRoughness: 0.45,
+    sheenColor: new THREE.Color(0xf0b8c4),
     envMapIntensity: 0.9,
   });
   const berryLeaf = new THREE.MeshStandardMaterial({
