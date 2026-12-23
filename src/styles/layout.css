@@ -802,7 +802,7 @@
 /* ================================================================== */
 
 .philosophy {
-  background: var(--mint);
+  background: var(--pale-pistachio);
   color: var(--deep-plum);
   overflow: clip;
 }
@@ -813,15 +813,13 @@
   inset: auto -12% -55% 32%;
   aspect-ratio: 1;
   border-radius: 50%;
-  /* Blush tempered with warm ivory: a softer, warmer taupe that sits closer
-     to the ivory palette than a pure blush tint against the mint ground. */
-  background: color-mix(in srgb, var(--blush) 82%, var(--warm-ivory));
-  opacity: 0.4;
+  background: var(--mint);
+  opacity: 0.6;
 }
 
 .philosophy__bloom {
   position: absolute;
-  color: rgba(126, 46, 77, 0.28);
+  color: var(--blush);
   pointer-events: none;
 }
 
@@ -837,7 +835,7 @@
   left: 5%;
   width: clamp(44px, 5vw, 72px);
   height: clamp(44px, 5vw, 72px);
-  color: rgba(53, 83, 61, 0.3);
+  color: var(--pistachio);
 }
 
 .philosophy__inner {
