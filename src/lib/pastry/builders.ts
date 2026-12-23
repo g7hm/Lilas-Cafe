@@ -60,6 +60,7 @@ export function buildSwirl(kit: PastryKit, size: 'big' | 'small', material: 'pis
 /** A fresh raspberry built from instanced drupelets (roughly 0.36 wide). */
 export function buildRaspberry(kit: PastryKit, seed = 1): THREE.Group {
   const g = new THREE.Group();
+  g.userData.raspberry = true;
   const rnd = mulberry32(seed);
   const count = 38;
   const mesh = new THREE.InstancedMesh(kit.geometries.drupelet, kit.materials.berry, count);

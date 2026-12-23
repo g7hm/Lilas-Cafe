@@ -269,6 +269,47 @@ export function createPastryScene(
       if (!running) renderFrameStatic();
     })
     .catch(() => {});
+  // A scanned raspberry (cut off Pawel Walasiewicz's "Cupcake with a raspberry", BlenderKit,
+  // Royalty Free; scripts/blender/scan_raspberry.py) replaces the coded berries on the cake.
+  Promise.all([
+    new GLTFLoader().loadAsync(new URL('models/raspberry_scan.glb', document.baseURI).href),
+    new THREE.TextureLoader().loadAsync(new URL('textures/raspberry_scan_col.jpg', document.baseURI).href),
+    new THREE.TextureLoader().loadAsync(new URL('textures/raspberry_scan_nor.jpg', document.baseURI).href),
+  ])
+    .then(([gltf, col, nor]) => {
+      let geometry: THREE.BufferGeometry | undefined;
+      gltf.scene.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh && !geometry) geometry = (o as THREE.Mesh).geometry;
+      });
+      if (disposed || !geometry) return [col, nor].forEach((t) => t.dispose());
+      for (const t of [col, nor]) {
+        t.flipY = false;
+        t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      }
+      col.colorSpace = THREE.SRGBColorSpace;
+      modelGeometries.push(geometry);
+      const base = kit.materials.berry;
+      const mat = base.clone();
+      mat.onBeforeCompile = base.onBeforeCompile;
+      mat.customProgramCacheKey = base.customProgramCacheKey;
+      mat.color.set(0xffffff);
+      mat.map = col;
+      mat.normalMap = nor;
+      mat.side = THREE.DoubleSide;
+      scanMaterials.push(mat, col as unknown as THREE.Material, nor as unknown as THREE.Material);
+      stage.traverse((o) => {
+        if (!o.userData.raspberry) return;
+        for (const child of o.children) child.visible = false;
+        const scan = new THREE.Mesh(geometry, mat);
+        scan.castShadow = true;
+        // sized to the coded berry's drupelets, its hidden underside just in the cream
+        scan.scale.setScalar(1.5);
+        scan.position.y = 0.05;
+        o.add(scan);
+      });
+      if (!running) renderFrameStatic();
+    })
+    .catch(() => {});
   // Photographed almond-flour grain (Poly Haven macro_flour, CC0) for the macaron crust and feet,
   // in place of the drawn bump.
   let flourNormal: THREE.Texture | null = null;
