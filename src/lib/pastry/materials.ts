@@ -21,19 +21,22 @@ const SSS_TARGET = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * (
  * so the direct-light falloff is wrapped around the form and the wrapped band is tinted:
  * the usual real-time stand-in, and what keeps food from reading as hard plastic.
  */
-function addScatter(material: THREE.MeshPhysicalMaterial, tint: number, wrap = 0.5) {
+/** `back`: light passing through a thin sheet from behind (petals); 0 for solid food. */
+function addScatter(material: THREE.MeshPhysicalMaterial, tint: number, wrap = 0.5, back = 0) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.sssTint = { value: new THREE.Color(tint) };
     shader.uniforms.sssWrap = { value: wrap };
+    shader.uniforms.sssBack = { value: back };
     shader.fragmentShader =
-      'uniform vec3 sssTint;\nuniform float sssWrap;\n' +
+      'uniform vec3 sssTint;\nuniform float sssWrap;\nuniform float sssBack;\n' +
       shader.fragmentShader.replace(
         '#include <lights_physical_pars_fragment>',
         THREE.ShaderChunk.lights_physical_pars_fragment.replace(
           SSS_TARGET,
           `${SSS_TARGET}
 	float wrapNL = saturate( ( dot( geometryNormal, directLight.direction ) + sssWrap ) / ( 1.0 + sssWrap ) );
-	reflectedLight.directDiffuse += max( wrapNL - dotNL, 0.0 ) * directLight.color * sssTint * BRDF_Lambert( material.diffuseColor );`,
+	reflectedLight.directDiffuse += max( wrapNL - dotNL, 0.0 ) * directLight.color * sssTint * BRDF_Lambert( material.diffuseColor );
+	reflectedLight.directDiffuse += sssBack * saturate( -dot( geometryNormal, directLight.direction ) ) * directLight.color * sssTint * BRDF_Lambert( material.diffuseColor );`,
         ),
       );
   };
@@ -264,6 +267,11 @@ export function createPastryKit() {
     roughness: 0.7,
     side: THREE.DoubleSide,
   });
+  // fine veins running the petal's length (the streaks turned a quarter)
+  const veins = makeStreakTexture(131);
+  veins.center.set(0.5, 0.5);
+  veins.rotation = Math.PI / 2;
+  veins.repeat.set(1, 2.5);
   const petalMat = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     color: 0xf3b0c0,
@@ -271,9 +279,12 @@ export function createPastryKit() {
     sheen: 1,
     sheenRoughness: 0.5,
     sheenColor: new THREE.Color(0xffdbe4),
+    bumpMap: veins,
+    bumpScale: 0.6,
     side: THREE.DoubleSide,
     envMapIntensity: 0.8,
   });
+  addScatter(petalMat, 0xff7f9c, 0.7, 0.85);
   const petalDeep = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     color: 0xea95ad,
@@ -281,9 +292,12 @@ export function createPastryKit() {
     sheen: 1,
     sheenRoughness: 0.5,
     sheenColor: new THREE.Color(0xffc9d8),
+    bumpMap: veins,
+    bumpScale: 0.6,
     side: THREE.DoubleSide,
     envMapIntensity: 0.8,
   });
+  addScatter(petalDeep, 0xff5f86, 0.7, 0.85);
   const chouxBase = new THREE.MeshPhysicalMaterial({
     color: 0xf3dcc3,
     roughness: 0.8,
@@ -325,7 +339,7 @@ export function createPastryKit() {
     envMapIntensity: 0.6,
   });
 
-  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell, shellMottle, knife];
+  const textures = [bumpFine, bumpShell, bumpCake, glazeSwell, shellMottle, knife, veins];
   const geometries = {
     shell,
     foot,
