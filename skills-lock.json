@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "banner-design": {
+      "commit": "d18aea91eae076fc7259ac546a4774b6c2f25752",
+      "computedHash": "4b22f6f48afc6fcd72e6f3ae106a4dca11b33b88221efded1f5c62d8f9afb50d",
+      "skillPath": ".claude/skills/banner-design/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "threejs-geometry": {
+      "commit": "208aaaf983468db1eb9d110ad3cb53afbd0039eb",
+      "computedHash": "9696cfca4dde395e55f519606a2b781dad28ae924012b2ee8d08381aa867f93a",
+      "skillPath": "skills/threejs-geometry/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-interaction": {
+      "commit": "208aaaf983468db1eb9d110ad3cb53afbd0039eb",
+      "computedHash": "568f796dbccee54c3247f2d5e204cd169723a166e28cdf85b0f49f0d50010c68",
+      "skillPath": "skills/threejs-interaction/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-loaders": {
+      "commit": "208aaaf983468db1eb9d110ad3cb53afbd0039eb",
+      "computedHash": "f0f620ab71df90e533846b996d9e2f4eb074d692df81435c2eafce9d846c13b9",
+      "skillPath": "skills/threejs-loaders/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
