@@ -34,3 +34,12 @@ Thumbs.db
 # Vite / TypeScript caches
 .vite/
 *.tsbuildinfo
+
+#AI
+AGENTS.MD
+
+#QA
+Cafe-qa/
+
+#3d references
+reference/
