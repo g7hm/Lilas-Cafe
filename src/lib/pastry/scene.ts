@@ -5,10 +5,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import wordmarkGlyphs from './wordmark-glyphs.json';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { addFoodSurface, createPastryKit } from './materials';
+import { addFoodSurface, createPetals } from './materials';
 import { breathe, createFoodMaps } from './food-maps';
 import { ballsFrom, place, separate, solid, type Solid } from './clearance';
-import { buildPetal } from './builders';
 import { mulberry32 } from './shapes';
 
 export type PastryScene = {
@@ -197,7 +196,7 @@ export function createPastryScene(
 
   const narrow = window.innerWidth < 760;
   const food = createFoodMaps(renderer, narrow ? 512 : 1024);
-  const kit = createPastryKit(food);
+  const petalKit = createPetals(food);
   const scene = new THREE.Scene();
   // A photographed studio (CC0, Poly Haven studio_small_08) lights the scene, for real reflections
   // in the glaze and the shells; a generated softbox studio stands in where it cannot be loaded.
@@ -547,7 +546,7 @@ export function createPastryScene(
     });
   };
   petals.forEach((p, i) => {
-    addFloater(buildPetal(kit, p.deep ? 'deep' : 'blush'), {
+    addFloater(petalKit.build(p.deep), {
       pos: p.pos,
       rot: p.rot,
       scale: p.s,
@@ -585,7 +584,7 @@ export function createPastryScene(
 
   // one more petal, across the stem of the first L: it floats, answers the pointer and leaves on the
   // breeze like the rest, only its place is read off the letter (placeStemPetal)
-  const stemPetal = buildPetal(kit, 'deep');
+  const stemPetal = petalKit.build(true);
   addFloater(stemPetal, { pos: [-2, -0.5, 2.2], rot: [0.75, 0.6, 2.2], bob: 0.05, speed: 1.2, phase: 1.7, sway: 0.16, depth: 0.2 });
   const stemFloater = floaters[floaters.length - 1];
   stemFloater.outer.visible = false;
@@ -1376,9 +1375,8 @@ export function createPastryScene(
           mats.forEach((m) => m?.dispose());
         }
       });
-      kit.textures.forEach((t) => t.dispose());
+      petalKit.dispose();
       food.dispose();
-      kit.geometries.crumb.dispose();
       disposed = true;
       envTexture?.dispose();
       hdrTexture?.dispose();

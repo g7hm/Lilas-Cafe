@@ -7,9 +7,7 @@
 .hero {
   --hx-ivory: #fff9f2;
   --hx-white: #fffefa;
-  --hx-mint: #c6dcc6;
   --hx-pistachio: #a9c9ae;
-  --hx-pale: #e4ebdd;
   --hx-blush: #e9aeb7;
   --hx-bubble: #f3b9c5;
   --hx-plum: #51404b;
@@ -18,7 +16,6 @@
   --hx-berry: #c96287;
   --hx-sage: #7fa184;
   --hx-line: rgba(81, 64, 75, 0.16);
-  --hx-line-soft: rgba(81, 64, 75, 0.09);
 
   --hx-edge: max(
     var(--gutter),

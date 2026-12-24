@@ -61,7 +61,7 @@ const RELIEF = {
 	return vec2( 0.012 * fbm( uv, 6.0 ) - 0.0022 * main - 0.0006 * net + 0.0007 * sqrt( cells ), max( main, 0.3 * net ) );`,
 };
 
-export type FoodMap = keyof typeof RELIEF;
+type FoodMap = keyof typeof RELIEF;
 export type FoodMaps = Record<FoodMap, THREE.Texture> & {
   /** Paints the maps; until it resolves they are blank. */
   paint: () => Promise<void>;

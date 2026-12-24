@@ -85,17 +85,6 @@ export function CloseIcon(props: IconProps) {
   );
 }
 
-export function Sparkle(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false" {...props}>
-      <path
-        d="M12 2.5c.7 5.2 2.8 7.3 8 8-5.2.7-7.3 2.8-8 8-.7-5.2-2.8-7.3-8-8 5.2-.7 7.3-2.8 8-8Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
 export function PinIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false" {...props}>

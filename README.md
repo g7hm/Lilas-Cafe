@@ -4,6 +4,10 @@ A responsive café and pâtisserie website built around a pastel editorial desig
 
 **Created by [@g7hm](https://github.com/g7hm).**
 
+## Full-page preview
+
+![Lila's Café full-page preview](./fullpage.png)
+
 ## Design and experience
 
 The visual direction pairs warm ivory, pistachio and blush-pink surfaces with deep-plum text, oversized Instrument Serif headlines and Manrope supporting type. The page is arranged like a café lifestyle feature: an immersive hero, story, menu, specials, philosophy, space gallery, journal and visit details.

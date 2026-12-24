@@ -15,10 +15,7 @@ await fs.mkdir(outDir, { recursive: true });
  * `position` is passed to sharp for crops (attention = smart crop on the subject).
  */
 const jobs = [
-  // Hero portrait — tall arch crop.
-  { name: 'hero', src: 'hero.jpg', widths: [720, 1080, 1440], aspect: [4, 5], position: 'attention', quality: 80 },
   // Story
-  { name: 'story-main', src: 'story-main.jpg', widths: [800, 1200, 1600], quality: 80 },
   { name: 'story-inset', src: 'story-inset.jpg', widths: [480, 800], aspect: [1, 1], quality: 80 },
   // Menu categories — 4:5 editorial portrait crops
   { name: 'menu-coffee', src: 'menu-coffee.jpg', widths: [560, 880], aspect: [4, 5], crop: [0.07, 0.28, 0.82, 0.683], quality: 80 },
@@ -34,9 +31,7 @@ const jobs = [
   { name: 'philosophy', src: 'philosophy.jpg', widths: [240, 480], aspect: [1, 1], crop: [0.12, 0.22, 0.76, 0.57], quality: 80 },
   // Gallery
   { name: 'gallery-1', src: 'gallery-1.jpg', widths: [960, 1600], aspect: [16, 10], position: 'attention', quality: 80 },
-  { name: 'gallery-2', src: 'gallery-2.jpg', widths: [640, 1000], aspect: [4, 5], position: 'attention', quality: 80 },
   { name: 'gallery-3', src: 'gallery-3.jpg', widths: [640, 1000], aspect: [4, 5], position: 'attention', quality: 80 },
-  { name: 'gallery-4', src: 'gallery-4.jpg', widths: [640, 1000], aspect: [4, 5], position: 'attention', quality: 80 },
   { name: 'gallery-5', src: 'gallery-5.jpg', widths: [640, 1000], aspect: [4, 5], position: 'attention', quality: 80 },
   // Journal
   { name: 'journal-1', src: 'journal-1.jpg', widths: [640, 1000], aspect: [4, 3], position: 'attention', quality: 80 },

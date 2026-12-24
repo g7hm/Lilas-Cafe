@@ -16,7 +16,7 @@ const STOP_SECTIONS = '#top, #story, #menu, #specials, #philosophy, #space, #jou
  * Scroll positions the desktop stepper rests on: each section's top, extra evenly spaced
  * stops through a section whose content is taller than the screen, and the page end.
  */
-export function getStops(): number[] {
+function getStops(): number[] {
   const vh = window.innerHeight;
   const navH = document.querySelector('.nav')?.getBoundingClientRect().height ?? 0;
   const max = document.documentElement.scrollHeight - vh;
@@ -151,25 +151,6 @@ export function initSmoothScroll(): () => void {
     cleanup();
     if (destroySmoothScroll === cleanup) destroySmoothScroll = null;
   };
-}
-
-/** Smooth-scrolls to an element id. Works with or without Lenis. */
-export function scrollToId(id: string, offset = 0): void {
-  const target = document.getElementById(id);
-  if (!target) return;
-
-  if (lenis) {
-    lenis.start();
-    lenis.scrollTo(target, {
-      offset,
-      duration: 1.05,
-      easing: anchorEasing,
-    });
-    return;
-  }
-
-  const top = target.getBoundingClientRect().top + window.scrollY + offset;
-  window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
 export function scrollToTop(): void {

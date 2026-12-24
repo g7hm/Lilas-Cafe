@@ -1,6 +1,5 @@
 export const SITE = {
   name: 'Lilas',
-  tagline: 'Café & pâtisserie',
   address: {
     line1: '18 Ledbury Mews North',
     line2: 'Notting Hill, London W11 2AH',
@@ -21,7 +20,6 @@ export const SITE = {
 export type DayHours = {
   key: string;
   days: string;
-  short: string;
   open: number; // minutes from midnight
   close: number;
   openLabel: string;
@@ -33,7 +31,6 @@ export const HOURS: DayHours[] = [
   {
     key: 'weekday',
     days: 'Monday – Friday',
-    short: 'Mon – Fri',
     open: 7 * 60 + 30,
     close: 18 * 60,
     openLabel: '7:30am',
@@ -42,7 +39,6 @@ export const HOURS: DayHours[] = [
   {
     key: 'saturday',
     days: 'Saturday',
-    short: 'Saturday',
     open: 8 * 60,
     close: 19 * 60,
     openLabel: '8am',
@@ -51,7 +47,6 @@ export const HOURS: DayHours[] = [
   {
     key: 'sunday',
     days: 'Sunday',
-    short: 'Sunday',
     open: 8 * 60 + 30,
     close: 17 * 60,
     openLabel: '8:30am',

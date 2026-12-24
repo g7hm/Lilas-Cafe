@@ -8,7 +8,7 @@ export type OpenStatus = {
 };
 
 /** Returns the current weekday index (0 = Monday) and minutes since midnight in London. */
-export function getLondonNow(now: Date = new Date()): { dayIndex: number; minutes: number } {
+function getLondonNow(now: Date = new Date()): { dayIndex: number; minutes: number } {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/London',
     weekday: 'short',

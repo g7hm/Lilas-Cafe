@@ -9,6 +9,7 @@ import { Footer, Philosophy, Specials, Story, Visit } from './components/Section
 import { Space } from './components/Space';
 import { Journal } from './components/Journal';
 import { ReservationModal } from './components/ReservationModal';
+import { CursorFollower } from './components/CursorFollower';
 
 export default function App() {
   const [reserveOpen, setReserveOpen] = useState(false);
@@ -78,6 +79,8 @@ export default function App() {
 
   return (
     <>
+      <CursorFollower />
+
       <a className="skip-link" href="#main">
         Skip to content
       </a>

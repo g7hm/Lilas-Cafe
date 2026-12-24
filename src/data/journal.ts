@@ -1,4 +1,4 @@
-export type ArticleBlock =
+type ArticleBlock =
   | { type: 'p'; text: string }
   | { type: 'h2'; text: string }
   | { type: 'quote'; text: string; cite?: string };

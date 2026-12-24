@@ -1,4 +1,4 @@
-export type MenuItem = {
+type MenuItem = {
   name: string;
   description: string;
   price: string;

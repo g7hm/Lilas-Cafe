@@ -1,16 +1,17 @@
 # Photography credits
 
-All photographs on the Lilas home page are used under free licences:
+The photographs stored in this repository are used under free licences:
 
 - **Pexels** — free to use, no attribution required (https://www.pexels.com/license/)
 - **Burst by Shopify** — free for commercial use, no attribution required (https://www.shopify.com/stock-photos)
 
 Images were resized, cropped and converted to WebP for the web.
 
+Three more (Our story — main, Our space — 2 and 4) load from Pinterest and are not covered by these
+licences; see `assets-src/pinterest-image-sources.md`.
+
 | Where it appears | Subject | Source |
 | --- | --- | --- |
-| Hero | Café interior with pink blossom and rattan lamps | Pexels photo [33300999](https://www.pexels.com/photo/33300999/) |
-| Our story — main | Café banquette and bread shelves | Pexels photo [38349083](https://www.pexels.com/photo/38349083/) |
 | Our story — inset | Cappuccino in lilac blossom | Pexels photo [4376210](https://www.pexels.com/photo/4376210/) |
 | Menu — Coffee | Coffee on a pink tray among lilac | Pexels photo [4376214](https://www.pexels.com/photo/4376214/) |
 | Menu — Matcha | Matcha poured over iced milk | Pexels photo [32972520](https://www.pexels.com/photo/32972520/) |
@@ -22,9 +23,7 @@ Images were resized, cropped and converted to WebP for the web.
 | Our philosophy | Two café owners (stock models, standing in for the fictional Camille & Théo) | Pexels photo [6205486](https://www.pexels.com/photo/6205486/) |
 | Our philosophy | Three friends raising lattes | Pexels photo [41340828](https://www.pexels.com/photo/41340828/) |
 | Our space — 1 | Arched windows and hanging palms | Pexels photo [5490921](https://www.pexels.com/photo/5490921/) |
-| Our space — 2 | Blush panelling and sage staircase | Pexels photo [36289435](https://www.pexels.com/photo/36289435/) |
 | Our space — 3 | Iced latte on a pink café chair | Pexels photo [16534784](https://www.pexels.com/photo/16534784/) |
-| Our space — 4 | Pastel archway mural | Pexels photo [5145317](https://www.pexels.com/photo/5145317/) |
 | Our space — 5 | Bistro tables under pink blossom | Pexels photo [34052557](https://www.pexels.com/photo/34052557/) |
 | Journal — Lavender | Lilac bouquet beside coffee and a book | Pexels photo [4376208](https://www.pexels.com/photo/4376208/) |
 | Journal — Before the first cup | Tray of croissants in a bakery | Burst — `close-up-of-a-tray-of-croissants-in-a-shop-window` |

@@ -511,16 +511,6 @@ p {
   }
 }
 
-@keyframes float-soft {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-3deg);
-  }
-  50% {
-    transform: translateY(-7px) rotate(-2deg);
-  }
-}
-
 @keyframes map-pulse {
   0% {
     transform: scale(0.9);
