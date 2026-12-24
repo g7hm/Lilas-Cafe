@@ -1,0 +1,5 @@
+# System requirements for this JavaScript/TypeScript project (not Python packages).
+# Install project dependencies with: npm ci
+# Node.js: ^20.19.0 or >=22.12.0 (Node.js LTS recommended)
+# npm: included with Node.js
+# Browser: modern WebGL-capable browser
