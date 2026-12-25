@@ -395,15 +395,23 @@ export function createPastryScene(
 
   /* ---------------- the table under the cake ----------------
      Invisible except for what lands on it: the key light's shadows (the cake's and the letters')
-     and a soft contact pool where the cake meets the table. It lives in the cake's group, so it
-     tilts with the cake and touches its foot exactly. */
+     and a soft contact pool where the cake meets the table. The table keeps the cake's resting pose
+     and never turns: the light and the letters stand still, so the letters' shadow must too. Only
+     the contact pool goes with the cake, under its foot. */
   const floorGeo = new THREE.PlaneGeometry(9, 9);
   const floorMat = new THREE.ShadowMaterial({ color: 0x4a3040, opacity: 0.18 });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.176;
   floor.receiveShadow = true;
-  cake.add(floor);
+  floorMat.depthWrite = false;
+  const table = new THREE.Group();
+  const tableTop = new THREE.Group();
+  tableTop.position.copy(cake.position);
+  tableTop.rotation.copy(cake.rotation);
+  tableTop.add(floor);
+  table.add(tableTop);
+  scene.add(table);
 
   const poolCanvas = document.createElement('canvas');
   poolCanvas.width = poolCanvas.height = 256;
@@ -1159,6 +1167,8 @@ export function createPastryScene(
     root.rotation.y = BASE_RY + ppx * 0.17 + Math.sin(t * 0.28) * 0.022;
     root.rotation.x = ppy * 0.11;
     root.position.y = -scrollP * 0.28;
+    table.rotation.y = BASE_RY;
+    table.position.y = root.position.y;
 
     if (visible) placeStemPetal();
     for (const f of floaters) {
@@ -1229,6 +1239,9 @@ export function createPastryScene(
       .to(cake.position, { y: cakeRest.y, duration: 2.5, ease: 'power2.out' }, 0.05)
       .to(cake.rotation, { y: cakeRest.ry, duration: 3.2, ease: 'power3.out' }, 0.05)
       .to(cake.scale, { x: CAKE_SCALE, y: CAKE_SCALE, z: CAKE_SCALE, duration: 2.8, ease: 'power3.out' }, 0.05);
+
+    // the table waits for the cake: its shadows come in as the cake settles
+    tl.from(floorMat, { opacity: 0, duration: 1.4, ease: 'sine.out' }, 1.5);
 
     // floaters: farther back and pushed outward from where they rest, each on its own beat
     floaters.forEach((f, i) => {
