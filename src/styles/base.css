@@ -158,6 +158,39 @@ p {
   top: 16px;
 }
 
+/* The hairline of ivory round the bead and ring keeps both visible on the plum footer. */
+.cursor-follower {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--berry);
+  border-radius: 50%;
+  background: var(--berry);
+  box-shadow: 0 0 0 1px rgba(255, 249, 242, 0.7);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    width 320ms var(--ease-out),
+    height 320ms var(--ease-out),
+    background-color 220ms ease,
+    opacity 180ms ease;
+}
+
+.cursor-follower[data-state='bead'],
+.cursor-follower[data-state='ring'] {
+  opacity: 1;
+}
+
+.cursor-follower[data-state='ring'] {
+  width: 42px;
+  height: 42px;
+  background: rgba(243, 185, 197, 0.12);
+}
+
 /* ---------- Typography ---------- */
 
 .display {
