@@ -998,6 +998,17 @@
   }
 }
 
+/* Both actions stay on one line, so the second never wraps under the pour card. */
+@media (max-width: 350px) {
+  .hero__actions {
+    column-gap: 0.7rem;
+  }
+
+  .hero__actions .btn {
+    letter-spacing: 0.05em;
+  }
+}
+
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
