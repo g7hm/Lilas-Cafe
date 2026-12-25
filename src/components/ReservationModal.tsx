@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { bookingTimeError } from '../data/hours';
 import { RESERVATION_OCCASIONS, RESERVATION_TIMES, SITE } from '../data/site';
 import { img } from '../lib/images';
 import { useDialog } from '../hooks/useDialog';
@@ -85,6 +86,7 @@ function validate(values: FormState, today: string): Errors {
   else if (values.date < today) errors.date = 'Please choose today or a future date.';
   else if (values.date > addDays(today, 60)) errors.date = 'We take bookings up to 60 days ahead.';
   if (!values.time) errors.time = 'Choose a time that suits you.';
+  else if (values.date) errors.time = bookingTimeError(values.date, values.time, today);
   if (!values.guests || Number(values.guests) < 1 || Number(values.guests) > 8)
     errors.guests = 'Choose between 1 and 8 guests.';
   if (values.notes.length > 300) errors.notes = 'Please keep notes under 300 characters.';

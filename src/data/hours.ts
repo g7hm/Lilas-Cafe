@@ -1,4 +1,9 @@
-import { HOURS } from './site';
+import { HOURS } from './site.ts';
+
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/** HOURS entry for a weekday (0 = Monday … 6 = Sunday). */
+const hoursIndex = (dayIndex: number) => (dayIndex <= 4 ? 0 : dayIndex - 4);
 
 export type OpenStatus = {
   isOpen: boolean;
@@ -27,7 +32,7 @@ function getLondonNow(now: Date = new Date()): { dayIndex: number; minutes: numb
 
 export function getOpenStatus(now: Date = new Date()): OpenStatus {
   const { dayIndex, minutes } = getLondonNow(now);
-  const index = dayIndex <= 4 ? 0 : dayIndex === 5 ? 1 : 2;
+  const index = hoursIndex(dayIndex);
   const today = HOURS[index];
 
   if (minutes >= today.open && minutes < today.close) {
@@ -38,8 +43,16 @@ export function getOpenStatus(now: Date = new Date()): OpenStatus {
     return { isOpen: false, todayIndex: index, label: `Opens today at ${today.openLabel}` };
   }
 
-  const nextIndex = dayIndex === 6 ? 0 : index === 0 ? 1 : index === 1 ? 2 : 0;
-  const next = HOURS[nextIndex];
-  const nextDay = nextIndex === 0 ? 'Monday' : nextIndex === 1 ? 'Saturday' : 'Sunday';
-  return { isOpen: false, todayIndex: index, label: `Closed · opens ${nextDay} at ${next.openLabel}` };
+  const nextDay = (dayIndex + 1) % 7;
+  const next = HOURS[hoursIndex(nextDay)];
+  return { isOpen: false, todayIndex: index, label: `Closed · opens ${DAYS[nextDay]} at ${next.openLabel}` };
+}
+
+/** Why a table can't be booked at this date (yyyy-mm-dd) and time (hh:mm), or undefined if it can. */
+export function bookingTimeError(date: string, time: string, today: string, now: Date = new Date()): string | undefined {
+  const day = HOURS[hoursIndex((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7)];
+  const [hours, minutes] = time.split(':').map(Number);
+  const at = hours * 60 + minutes;
+  if (at < day.open || at >= day.close) return `We’re open ${day.openLabel} to ${day.closeLabel} that day.`;
+  if (date === today && at <= getLondonNow(now).minutes) return 'That time has already passed today.';
 }
