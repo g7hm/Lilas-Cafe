@@ -2,7 +2,9 @@
 
 A responsive café and pâtisserie website built around a pastel editorial design and an interactive Three.js hero scene.
 
-**Created by [@g7hm](https://github.com/g7hm).**
+**Designed and built by Goutham ([@g7hm](https://github.com/g7hm)).**
+
+![Full-page screenshot of the Lilas Café website](docs/full-page.webp)
 
 ## Design and experience
 
@@ -23,11 +25,11 @@ The hero's transparent WebGL canvas is rendered with Three.js. Its centerpiece c
 
 ## Run locally
 
-Requirements are listed in [`requirements.txt`](requirements.txt). Clone the repository using its GitHub URL:
+Requirements are listed in [`requirements.txt`](requirements.txt). Then:
 
 ```bash
-git clone https://github.com/<your-username>/<your-repository>.git
-cd <your-repository>
+git clone https://github.com/g7hm/Lilas-Cafe.git
+cd Lilas-Cafe
 npm ci
 npm run dev
 ```
