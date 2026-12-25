@@ -6,6 +6,8 @@ const FIELD = 'input, textarea, select';
 const CLICKABLE = 'a, button, label, summary, [role="button"]';
 /** Where the bead rests: just off the arrow's tail, so it never covers what is being pointed at. */
 const REST = { x: 15, y: 21 };
+/** Time constant of each of the two eases, in ms: higher trails further behind. */
+const GLIDE = 110;
 
 /** A berry bead that trails the pointer, stretches with speed and opens into a ring over anything clickable. */
 export function CursorFollower() {
@@ -16,25 +18,32 @@ export function CursorFollower() {
     if (!element || !window.matchMedia('(pointer: fine)').matches || prefersReducedMotion()) return;
 
     const pointer = { x: 0, y: 0 };
+    const lead = { x: 0, y: 0 };
     const at = { x: 0, y: 0 };
+    let stretch = 0;
     let state = 'hidden';
     gsap.set(element, { xPercent: -50, yPercent: -50 });
 
     const follow = (_time: number, deltaMs: number) => {
       const rest = state === 'ring' ? { x: 0, y: 0 } : REST;
-      const ease = 1 - Math.exp(-deltaMs / 75);
-      const dx = pointer.x + rest.x - at.x;
-      const dy = pointer.y + rest.y - at.y;
-      const gap = Math.hypot(dx, dy);
-      if (gap < 0.1) {
-        gsap.set(element, { scaleX: 1, scaleY: 1 });
-        gsap.ticker.remove(follow);
-        return;
-      }
+      const ease = 1 - Math.exp(-deltaMs / GLIDE);
+      const goalX = pointer.x + rest.x;
+      const goalY = pointer.y + rest.y;
+      // two eases in a row: the bead gathers speed and settles, where one would set off at full speed
+      lead.x += (goalX - lead.x) * ease;
+      lead.y += (goalY - lead.y) * ease;
+      const dx = lead.x - at.x;
+      const dy = lead.y - at.y;
       at.x += dx * ease;
       at.y += dy * ease;
       // the ring stays round; only the bead draws out, thinning as it lengthens
-      const stretch = state === 'bead' ? Math.min(gap / 160, 0.7) : 0;
+      const pull = state === 'bead' ? Math.min(Math.hypot(dx, dy) / 260, 0.6) : 0;
+      stretch += (pull - stretch) * ease;
+      const settled = Math.hypot(goalX - at.x, goalY - at.y) < 0.1 && stretch < 0.005;
+      if (settled) {
+        stretch = 0;
+        gsap.ticker.remove(follow);
+      }
       gsap.set(element, {
         x: at.x,
         y: at.y,
@@ -54,8 +63,8 @@ export function CursorFollower() {
       pointer.x = event.clientX;
       pointer.y = event.clientY;
       if (state === 'hidden') {
-        at.x = pointer.x + REST.x;
-        at.y = pointer.y + REST.y;
+        at.x = lead.x = pointer.x + REST.x;
+        at.y = lead.y = pointer.y + REST.y;
         gsap.set(element, { x: at.x, y: at.y });
       }
       const target = event.target instanceof Element ? event.target : null;

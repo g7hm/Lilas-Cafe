@@ -174,10 +174,11 @@ p {
   opacity: 0;
   pointer-events: none;
   transition:
-    width 320ms var(--ease-out),
-    height 320ms var(--ease-out),
-    background-color 220ms ease,
-    opacity 180ms ease;
+    width 600ms var(--ease-out),
+    height 600ms var(--ease-out),
+    background-color 450ms ease,
+    opacity 350ms ease;
+  will-change: transform;
 }
 
 .cursor-follower[data-state='bead'],
