@@ -165,96 +165,24 @@
 
 .menu__panel {
   display: grid;
-  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
-  align-items: center;
-  gap: clamp(2rem, 5.4vw, 5.6rem);
-  margin-top: clamp(2rem, 4vw, 3.4rem);
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  align-items: stretch;
+  gap: clamp(2rem, 4vw, 4rem);
+  margin-top: clamp(1.6rem, 3vw, 2.4rem);
 }
 
 .menu__figure {
-  position: relative;
-  width: 90%;
-  max-width: 460px;
+  min-height: 340px;
 }
 
-.menu__figure-inner {
-  aspect-ratio: 4 / 5;
-  border-radius: 250px 250px 26px 26px;
-  overflow: hidden;
-  background: var(--mint);
-  box-shadow: var(--shadow-soft);
-}
-
-.menu__figure-inner img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 1.1s var(--ease-out);
-}
-
-.menu__figure:hover .menu__figure-inner img {
-  transform: scale(1.045);
-}
-
-.menu__caption {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1.1rem;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-}
-
-.menu__count {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 1.15rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--deep-plum);
-}
-
-.menu__count span {
-  color: var(--ink-muted);
-  opacity: 0.65;
-}
-
-.menu__sticker {
-  position: absolute;
-  top: 7%;
-  right: -7%;
+.menu__list {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  width: clamp(84px, 8vw, 104px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--deep-plum);
-  color: var(--warm-ivory);
-  text-align: center;
-  transform: rotate(9deg);
-  box-shadow: 0 16px 34px rgba(81, 64, 75, 0.26);
 }
 
-.menu__sticker svg {
-  width: 22px;
-  height: 22px;
-  color: var(--blush);
-}
-
-.menu__sticker span {
-  font-size: 0.52rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  line-height: 1.25;
-  text-transform: uppercase;
+.menu__list .menu__foot {
+  margin-top: auto;
+  padding-top: 1rem;
 }
 
 .menu__kicker {
@@ -2070,13 +1998,6 @@
 /* ================================================================== */
 
 @media (max-width: 1020px) {
-  .menu__panel {
-    gap: 2.6rem;
-  }
-
-  .menu__figure {
-    width: 94%;
-  }
 
   .footer__cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2100,6 +2021,14 @@
 }
 
 @media (max-width: 860px) {
+  .menu__panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu__figure {
+    aspect-ratio: 1 / 1.05;
+  }
+
   .menu__head,
   .space__head,
   .journal__head {
@@ -2113,20 +2042,6 @@
   .journal__head-aside {
     max-width: 34rem;
     padding-bottom: 0;
-  }
-
-  .menu__panel {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2.2rem;
-  }
-
-  .menu__figure {
-    width: min(100%, 400px);
-    margin-inline: auto;
-  }
-
-  .menu__sticker {
-    right: -0.4rem;
   }
 
   .menu__list {
@@ -2150,23 +2065,8 @@
   .space__item--4,
   .space__item--5 {
     grid-column: auto;
-    margin-top: 0;
-  }
-
-  .space__item--2 {
-    margin-top: 1.6rem;
-  }
-
-  .space__item--4 {
-    margin-top: 1.6rem;
-  }
-
-  .space__item--5 {
-    grid-column: 1 / -1;
-    width: 62%;
-    margin-top: 0.4rem;
-    margin-left: auto;
-    margin-right: auto;
+    width: auto;
+    margin: 0;
   }
 
   .space__tile {
@@ -2220,16 +2120,6 @@
     padding-bottom: 0.85rem;
   }
 
-  .menu__figure {
-    width: calc(100% - 0.6rem);
-    margin-left: 0;
-  }
-
-  .menu__sticker {
-    width: 80px;
-    right: -0.2rem;
-  }
-
   .menu__row-head {
     flex-wrap: wrap;
     gap: 0.1rem 0.55rem;
@@ -2243,23 +2133,10 @@
     margin-left: auto;
   }
 
-  .menu__figure-inner {
-    border-radius: 190px 190px 22px 22px;
-  }
-
   .space__tile,
   .space__item--1 .space__tile {
     aspect-ratio: 4 / 5;
     border-radius: 18px;
-  }
-
-  .space__item--2,
-  .space__item--4 {
-    margin-top: 1.4rem;
-  }
-
-  .space__item--5 {
-    width: 100%;
   }
 
   .space__caption-text span {

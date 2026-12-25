@@ -241,30 +241,18 @@ export function MenuSection({ onReserve }: MenuSectionProps) {
           ref={panelRef}
           key={active.id}
         >
-          <figure className="menu__figure">
-            <div className="menu__figure-inner">
-              <img
-                src={img(active.image, active.imageWidths[active.imageWidths.length - 1])}
-                srcSet={imgSrcSet(active.image, active.imageWidths)}
-                sizes="(max-width: 900px) 88vw, 460px"
-                width="880"
-                height="1100"
-                alt={active.imageAlt}
-                loading="lazy"
-                decoding="async"
-                data-reveal="image"
-              />
-            </div>
-            <figcaption className="menu__caption" data-reveal>
-              <span className="menu__count">
-                0{activeIndex + 1} <span>/ 0{MENU_CATEGORIES.length}</span>
-              </span>
-              <span>{active.kicker}</span>
-            </figcaption>
-            <span className="menu__sticker" aria-hidden="true" data-reveal="scale">
-              <FlowerMark />
-              <span>Made in-house</span>
-            </span>
+          <figure className="photo menu__figure">
+            <img
+              src={img(active.image, active.imageWidths[active.imageWidths.length - 1])}
+              srcSet={imgSrcSet(active.image, active.imageWidths)}
+              sizes="(max-width: 860px) 92vw, 36vw"
+              width="880"
+              height="1100"
+              alt={active.imageAlt}
+              loading="lazy"
+              decoding="async"
+              data-reveal="image"
+            />
           </figure>
 
           <div className="menu__list">

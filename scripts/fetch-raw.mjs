@@ -11,16 +11,17 @@ const burst = (slug, w = 1800) =>
   `https://burst.shopifycdn.com/photos/${slug}.jpg?width=${w}&format=pjpg&exif=0&iptc=0`;
 
 const manifest = {
-  'story-inset': pexels('4376210/pexels-photo-4376210.jpeg')(1100),
+  'story-room': pexels('7688356/pexels-photo-7688356.jpeg')(1600),
+  'story-table': pexels('34052558/pexels-photo-34052558.jpeg')(1200),
+  'story-lilac': pexels('4376213/pexels-photo-4376213.jpeg')(1200),
   'menu-coffee': pexels('4376214/pexels-photo-4376214.jpeg')(1600),
   'menu-matcha': pexels('32972520/pexels-photo-32972520/free-photo-of-refreshing-iced-matcha-latte-being-prepared.jpeg')(1600),
-  'menu-signature': pexels('8679184/pexels-photo-8679184.jpeg')(1600),
+  'menu-signature': pexels('8213604/pexels-photo-8213604.jpeg')(1600),
   'menu-desserts': pexels('8213607/pexels-photo-8213607.jpeg')(1600),
   'menu-bakes': pexels('8105123/pexels-photo-8105123.jpeg')(1600),
   'specials-drink': pexels('37394652/pexels-photo-37394652/free-photo-of-elegant-tea-setting-with-lilacs-and-macarons.jpeg')(1600),
-  'specials-sweet': pexels('30803651/pexels-photo-30803651/free-photo-of-delicious-lavender-cupcake-with-creamy-frosting.jpeg')(1600),
-  founders: pexels('6205486/pexels-photo-6205486.jpeg')(1600),
-  philosophy: pexels('41340828/pexels-photo-41340828/free-photo-of-three-friends-enjoying-lattes-at-a-cafe.jpeg')(1600),
+  'specials-stand': pexels('8208726/pexels-photo-8208726.jpeg')(1800),
+  founders: pexels('6205478/pexels-photo-6205478.jpeg')(2000),
   'gallery-1': pexels('5490921/pexels-photo-5490921.jpeg')(1800),
   'gallery-3': pexels('16534784/pexels-photo-16534784/free-photo-of-close-up-of-a-glass-of-cafe-latte-on-a-pink-chair.jpeg')(1400),
   'gallery-5': pexels('34052557/pexels-photo-34052557/free-photo-of-charming-cafe-with-pink-floral-decor-and-cozy-ambiance.jpeg')(1400),

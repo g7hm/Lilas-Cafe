@@ -34,22 +34,6 @@
   }
 
   /* ---------- Story: picture left at screen height, copy right ---------- */
-  .story__media {
-    padding-bottom: 2vh;
-  }
-
-  .story__main {
-    width: auto;
-    height: min(62vh, 620px);
-  }
-
-  .story__inset {
-    width: min(15vw, 22vh);
-  }
-
-  .story__caption {
-    display: none;
-  }
 
   .story__copy .display {
     margin-bottom: 2.2vh;
@@ -117,18 +101,13 @@
   }
 
   .menu__panel {
-    align-items: start;
+    min-height: 49vh;
     margin-top: 2.2vh;
-    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
   }
 
-  .menu__figure {
-    width: auto;
-  }
-
-  .menu__figure-inner {
-    height: min(46vh, 520px);
-    aspect-ratio: 4 / 5;
+  /* an odd last dish takes the whole row, so no cell is left empty */
+  .menu__row:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .menu__title {
@@ -153,18 +132,13 @@
   }
 
   /* ---------- Specials: art scales with the screen ---------- */
+
   .specials__head {
     margin-bottom: 2.4vh;
   }
 
   .specials__title {
     font-size: min(clamp(3rem, 6.4vw, 6.4rem), 9vh);
-  }
-
-  .specials__art {
-    width: min(500px, 47vh);
-    min-height: 0;
-    aspect-ratio: 500 / 560;
   }
 
   .specials__copy {
@@ -311,9 +285,8 @@
   }
 
   /* the picture's own width, so the list gets the rest and wraps less */
+
   .menu__panel {
-    grid-template-columns: calc(min(46vh, 520px) * 0.8 + 2rem) minmax(0, 1fr);
-    gap: 2.4rem;
     margin-top: 1.6vh;
   }
 
@@ -339,14 +312,6 @@
   }
 
   /* ---------- Specials ---------- */
-  .specials__head {
-    margin-bottom: 1.4vh;
-  }
-
-  .specials__head-aside {
-    max-width: 36rem;
-    line-height: 1.5;
-  }
 
   .specials__label {
     margin-bottom: 1.2vh;
@@ -445,5 +410,17 @@
   .menu__items {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 1.8rem;
+  }
+
+  .menu__row:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .menu__row:last-child:nth-child(3n + 2) {
+    grid-column: span 2;
+  }
+
+  .menu__row:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
   }
 }

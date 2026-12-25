@@ -7,21 +7,22 @@ The photographs stored in this repository are used under free licences:
 
 Images were resized, cropped and converted to WebP for the web.
 
-Three more (Our story — main, Our space — 2 and 4) load from Pinterest and are not covered by these
+Two more (Our space — 2 and 4) load from Pinterest and are not covered by these
 licences; see `assets-src/pinterest-image-sources.md`.
 
 | Where it appears | Subject | Source |
 | --- | --- | --- |
-| Our story — inset | Cappuccino in lilac blossom | Pexels photo [4376210](https://www.pexels.com/photo/4376210/) |
+| Our story — room | Pink café room with velvet chairs | Pexels photo [7688356](https://www.pexels.com/photo/7688356/) |
+| Our story — table | Latte and carnations on marble | Pexels photo [34052558](https://www.pexels.com/photo/34052558/) |
+| Our story — lilac | Coffee on lace among lilac | Pexels photo [4376213](https://www.pexels.com/photo/4376213/) |
 | Menu — Coffee | Coffee on a pink tray among lilac | Pexels photo [4376214](https://www.pexels.com/photo/4376214/) |
 | Menu — Matcha | Matcha poured over iced milk | Pexels photo [32972520](https://www.pexels.com/photo/32972520/) |
-| Menu — Signature Drinks | Violet fizz with blueberries | Pexels photo [8679184](https://www.pexels.com/photo/8679184/) |
+| Menu — Signature Drinks | Violet infusion with floating petals | Pexels photo [8213604](https://www.pexels.com/photo/8213604/) |
 | Menu — Desserts | Rose macarons with a lilac blossom | Pexels photo [8213607](https://www.pexels.com/photo/8213607/) |
 | Menu — Fresh Bakes | Croissants and strawberries on a tray | Pexels photo [8105123](https://www.pexels.com/photo/8105123/) |
 | The Lilac Hour — tea | Tea and macarons beneath lilac | Pexels photo [37394652](https://www.pexels.com/photo/37394652/) |
-| The Lilac Hour — sweet | Cupcake piped with lavender cream | Pexels photo [30803651](https://www.pexels.com/photo/30803651/) |
-| Our philosophy | Two café owners (stock models, standing in for the fictional Camille & Théo) | Pexels photo [6205486](https://www.pexels.com/photo/6205486/) |
-| Our philosophy | Three friends raising lattes | Pexels photo [41340828](https://www.pexels.com/photo/41340828/) |
+| The Lilac Hour — stand | Tiered stand of small cakes | Pexels photo [8208726](https://www.pexels.com/photo/8208726/) |
+| Our philosophy | Two café owners (stock models, standing in for the fictional Camille & Théo) | Pexels photo [6205478](https://www.pexels.com/photo/6205478/) |
 | Our space — 1 | Arched windows and hanging palms | Pexels photo [5490921](https://www.pexels.com/photo/5490921/) |
 | Our space — 3 | Iced latte on a pink café chair | Pexels photo [16534784](https://www.pexels.com/photo/16534784/) |
 | Our space — 5 | Bistro tables under pink blossom | Pexels photo [34052557](https://www.pexels.com/photo/34052557/) |

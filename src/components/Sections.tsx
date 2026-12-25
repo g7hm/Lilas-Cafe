@@ -26,46 +26,46 @@ export function Story() {
   return (
     <section className="story section" id="story" aria-labelledby="story-title">
       <div className="container story__grid">
-        <div className="story__media" data-parallax-scope>
-          <figure className="story__main" data-parallax="5">
+        <div className="story__media">
+          <figure className="photo story__room">
             <img
-              src={img('https://i.pinimg.com/736x/49/80/b7/4980b7926de7adca20adece6a60860ff.jpg', 736)}
-              srcSet={imgSrcSet('https://i.pinimg.com/736x/49/80/b7/4980b7926de7adca20adece6a60860ff.jpg', [736])}
-              sizes="(max-width: 880px) 88vw, 44vw"
-              width="1200"
-              height="1600"
-              alt="A light-filled London café with white marble tables beneath hanging wisteria"
+              src={img('story-room', 1100)}
+              srcSet={imgSrcSet('story-room', [640, 1100])}
+              sizes="(max-width: 860px) 92vw, 30vw"
+              width="1100"
+              height="1467"
+              alt="A blush-pink café room with round velvet chairs, marble tables and a white column"
               loading="lazy"
               decoding="async"
               data-reveal="image"
             />
           </figure>
-
-          <figure className="story__inset" data-parallax="9">
+          <figure className="photo">
             <img
-              src={img('story-inset', 800)}
-              srcSet={imgSrcSet('story-inset', [480, 800])}
-              sizes="(max-width: 880px) 38vw, 210px"
-              width="800"
-              height="800"
-              alt="A cappuccino seen from above, nestled in a sea of fresh lilac blossom"
+              src={img('story-table', 720)}
+              srcSet={imgSrcSet('story-table', [400, 720])}
+              sizes="(max-width: 860px) 45vw, 17vw"
+              width="720"
+              height="900"
+              alt="A latte and pink carnations on a round marble table, seen from above"
               loading="lazy"
               decoding="async"
               data-reveal="image"
             />
           </figure>
-
-          <div className="story__stamp" data-reveal="scale" aria-hidden="true">
-            <FlowerMark petals={6} />
-            <span>
-              Est. 2021
-              <small>Notting Hill</small>
-            </span>
-          </div>
-
-          <p className="story__caption" data-reveal>
-            <span>The long room, before the lunch rush</span>
-          </p>
+          <figure className="photo">
+            <img
+              src={img('story-lilac', 720)}
+              srcSet={imgSrcSet('story-lilac', [400, 720])}
+              sizes="(max-width: 860px) 45vw, 17vw"
+              width="720"
+              height="900"
+              alt="A small cup of coffee on lace among white and purple lilac"
+              loading="lazy"
+              decoding="async"
+              data-reveal="image"
+            />
+          </figure>
         </div>
 
         <div className="story__copy">
@@ -145,7 +145,6 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
   return (
     <section className="specials section" id="specials" aria-labelledby="specials-title">
       <span className="specials__disc" aria-hidden="true" />
-      <span className="specials__ring" aria-hidden="true" />
       <div className="container">
         <div className="specials__head">
           <div>
@@ -194,40 +193,33 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
             </p>
           </div>
 
-          <div className="specials__art" data-parallax-scope>
-            <figure className="specials__drink">
+          <div className="specials__art">
+            <figure className="photo">
               <img
-                src={img('specials-drink', 960)}
-                srcSet={imgSrcSet('specials-drink', [640, 960])}
-                sizes="(max-width: 880px) 62vw, 360px"
-                width="960"
-                height="1200"
-                alt="A floral teacup and a pink macaron on a lace plate beneath branches of lilac"
+                src={img('specials-drink', 1200)}
+                srcSet={imgSrcSet('specials-drink', [640, 1200])}
+                sizes="(max-width: 860px) 55vw, 30vw"
+                width="1200"
+                height="1000"
+                alt="A floral teacup and pink macarons on a lace plate beneath branches of lilac"
                 loading="lazy"
                 decoding="async"
                 data-reveal="image"
               />
-              <figcaption>Tea at two o’clock</figcaption>
             </figure>
-
-            <figure className="specials__sweet" data-parallax="10">
+            <figure className="photo">
               <img
-                src={img('specials-sweet', 800)}
-                srcSet={imgSrcSet('specials-sweet', [520, 800])}
-                sizes="(max-width: 880px) 44vw, 260px"
-                width="800"
-                height="800"
-                alt="A small cupcake piped with swirls of lavender cream, among dried lavender"
+                src={img('specials-stand', 960)}
+                srcSet={imgSrcSet('specials-stand', [520, 960])}
+                sizes="(max-width: 860px) 42vw, 22vw"
+                width="960"
+                height="1200"
+                alt="A white tiered stand with a raspberry tartlet, a cupcake and a slice of pink cake"
                 loading="lazy"
                 decoding="async"
+                data-reveal="image"
               />
             </figure>
-
-            <div className="specials__badge" aria-hidden="true" data-reveal="scale">
-              <span className="specials__badge-top">Served</span>
-              <span className="specials__badge-time">2–5</span>
-              <span className="specials__badge-bottom">o’clock</span>
-            </div>
           </div>
         </div>
 
@@ -260,12 +252,9 @@ export function Specials({ onReserve }: { onReserve: () => void }) {
 export function Philosophy() {
   return (
     <section className="philosophy section" id="philosophy" aria-labelledby="philosophy-title">
-      <span className="philosophy__bloom philosophy__bloom--two" aria-hidden="true" data-parallax="-6">
-        <FlowerMark />
-      </span>
       <div className="container philosophy__inner">
         <div className="philosophy__stage">
-          <div>
+          <div className="philosophy__words">
             <p className="eyebrow" data-reveal>
               Our philosophy <FlowerMark />
             </p>
@@ -280,49 +269,32 @@ export function Philosophy() {
                 Beautiful <em>little moments.</em>
               </span>
             </h2>
-          </div>
-          <figure className="philosophy__photo" data-parallax-scope>
-            <div className="philosophy__frame">
-              <img
-                src={img('founders', 880)}
-                srcSet={imgSrcSet('founders', [480, 880])}
-                sizes="(max-width: 899px) 70vw, 26vw"
-                width="880"
-                height="1100"
-                alt="Camille and Théo, arms folded and smiling, outside their café"
-                loading="lazy"
-                decoding="async"
-                data-reveal="image"
-              />
+            <div className="philosophy__foot" data-reveal>
+              <FlowerMark />
+              <p>
+                We believe a café should feel like a deep breath: a small, generous place where the
+                coffee is excellent, the cake is worth the walk, and nobody minds if you stay for one
+                more cup.
+              </p>
+              <p className="philosophy__sign">
+                <em>Camille &amp; Théo</em>
+                <span>Founders, Lilas</span>
+              </p>
             </div>
+          </div>
+          <figure className="photo philosophy__photo">
             <img
-              className="philosophy__lattes"
-              src={img('philosophy', 480)}
-              srcSet={imgSrcSet('philosophy', [240, 480])}
-              sizes="170px"
-              width="480"
-              height="480"
-              alt="Three friends raising their lattes together, seen from above"
+              src={img('founders', 1000)}
+              srcSet={imgSrcSet('founders', [560, 1000])}
+              sizes="(max-width: 899px) 92vw, 36vw"
+              width="1000"
+              height="1200"
+              alt="Camille and Théo laughing, arms folded, outside their café"
               loading="lazy"
               decoding="async"
-              data-reveal="scale"
+              data-reveal="image"
             />
-            <span className="philosophy__bloom philosophy__bloom--one" aria-hidden="true" data-parallax="8">
-              <FlowerMark petals={6} />
-            </span>
           </figure>
-        </div>
-        <div className="philosophy__foot" data-reveal>
-          <FlowerMark />
-          <p>
-            We believe a café should feel like a deep breath: a small, generous place where the
-            coffee is excellent, the cake is worth the walk, and nobody minds if you stay for one
-            more cup.
-          </p>
-          <p className="philosophy__sign">
-            <em>Camille &amp; Théo</em>
-            <span>Founders, Lilas</span>
-          </p>
         </div>
       </div>
     </section>

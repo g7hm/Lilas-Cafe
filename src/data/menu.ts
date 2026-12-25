@@ -108,7 +108,7 @@ export const MENU_CATEGORIES: MenuCategory[] = [
     blurb:
       'Our own recipes, mixed behind the counter each morning with house infusions of lavender, violet and rose.',
     image: 'menu-signature',
-    imageAlt: 'A tall violet fizz full of blueberries, topped with a strawberry',
+    imageAlt: 'A violet infusion with lilac-pink petals floating on top, on an embossed white plate',
     imageWidths: [560, 880],
     note: 'Every signature drink can be made iced, just ask when you order',
     items: [
