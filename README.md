@@ -4,6 +4,8 @@ A responsive café and pâtisserie website built around a pastel editorial desig
 
 **Designed and built by Goutham ([@g7hm](https://github.com/g7hm)).**
 
+**Live site: [lilas-cafe.vercel.app](https://lilas-cafe.vercel.app/)**
+
 ![Full-page screenshot of the Lilas Café website](docs/full-page.webp)
 
 ## Design and experience
